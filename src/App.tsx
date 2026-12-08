@@ -29,10 +29,28 @@ type Position = { book: number; chapter: number; verse: number }
 type SavedPlace = { id: string; position: Position; savedAt: number }
 type Handedness = 'right' | 'left'
 type Theme = 'paper' | 'gray' | 'sage' | 'night'
+type Backdrop = 'daily' | 'valley' | 'waters' | 'olive' | 'none'
 const BACKGROUNDS: { value: Theme; label: string }[] = [
   { value: 'paper', label: 'White' }, { value: 'gray', label: 'Soft gray' },
   { value: 'sage', label: 'Pale sage' }, { value: 'night', label: 'Night' },
 ]
+const SCENES: { id: Exclude<Backdrop, 'daily' | 'none'>; label: string; file: string }[] = [
+  { id: 'valley', label: 'Valley', file: 'morning-valley.webp' },
+  { id: 'waters', label: 'Waters', file: 'still-waters.webp' },
+  { id: 'olive', label: 'Olive', file: 'olive-ridge.webp' },
+]
+const BACKDROP_OPTIONS: { value: Backdrop; label: string }[] = [
+  { value: 'daily', label: 'Daily' },
+  { value: 'valley', label: 'Valley' },
+  { value: 'waters', label: 'Waters' },
+  { value: 'olive', label: 'Olive' },
+  { value: 'none', label: 'None' },
+]
+function dailySceneIndex() {
+  const now = new Date()
+  const start = new Date(now.getFullYear(), 0, 0)
+  return Math.floor((now.getTime() - start.getTime()) / 86_400_000) % SCENES.length
+}
 
 
 type CanonicalPosition = { bookId: string; chapter: number; verse: number }
@@ -145,6 +163,7 @@ type SavedState = {
   handedness?: Handedness
   fontSize?: number
   theme?: Theme
+  backdrop?: Backdrop
   versesPerView?: 1 | 2
   lineGuide?: boolean
   savedPlaces?: SavedPlace[]
@@ -168,6 +187,7 @@ function sanitizeSavedState(value: unknown): SavedState {
   if (raw.handedness === 'right' || raw.handedness === 'left') saved.handedness = raw.handedness
   if (typeof raw.fontSize === 'number' && Number.isFinite(raw.fontSize)) saved.fontSize = Math.max(26, Math.min(52, raw.fontSize))
   if (typeof raw.theme === 'string' && BACKGROUNDS.some(option => option.value === raw.theme)) saved.theme = raw.theme as Theme
+  if (typeof raw.backdrop === 'string' && BACKDROP_OPTIONS.some(option => option.value === raw.backdrop)) saved.backdrop = raw.backdrop as Backdrop
   if (raw.versesPerView === 1 || raw.versesPerView === 2) saved.versesPerView = raw.versesPerView
   if (typeof raw.lineGuide === 'boolean') saved.lineGuide = raw.lineGuide
   if (Array.isArray(raw.savedPlaces)) {
@@ -253,6 +273,7 @@ function App() {
   const [versesPerView, setVersesPerView] = useState<1 | 2>(saved.versesPerView === 2 ? 2 : 1)
   const [fontSize, setFontSize] = useState(saved.fontSize ?? 36)
   const [theme, setTheme] = useState<Theme>(saved.theme ?? 'paper')
+  const [backdrop, setBackdrop] = useState<Backdrop>(saved.backdrop ?? 'daily')
   const [savedPlaces, setSavedPlaces] = useState<SavedPlace[]>(saved.savedPlaces ?? [])
   const { panel, shownPanel, setPanel } = usePanelMotion()
   const [bookmarkMessage, setBookmarkMessage] = useState(false)
@@ -300,7 +321,7 @@ function App() {
     try {
       localStorage.setItem(LIBRARY_KEY, JSON.stringify(library.current))
       // Keep old WEB data intact and old global settings compatible.
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...loadSavedState(), handedness, fontSize, theme, versesPerView, lineGuide,
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...loadSavedState(), handedness, fontSize, theme, backdrop, versesPerView, lineGuide,
         ...(translation === 'WEB' ? { position: savedPosition, savedPlaces } : {}),
       }))
       setSaveError(false)
@@ -312,7 +333,7 @@ function App() {
       }
     } catch { setSaveError(true) }
     bookmarkPending.current = false
-  }, [bible, translation, position, handedness, fontSize, theme, savedPlaces, saved, versesPerView, randomReturn, lineGuide])
+  }, [bible, translation, position, handedness, fontSize, theme, backdrop, savedPlaces, saved, versesPerView, randomReturn, lineGuide])
 
   useEffect(() => { if (!bookmarkMessage) return; const timer = window.setTimeout(() => setBookmarkMessage(false), 1600); return () => clearTimeout(timer) }, [bookmarkMessage])
   useEffect(() => { setGuideTop(null) }, [position, fontSize, translation])
@@ -564,9 +585,17 @@ function App() {
     setSavedPlaces((places) => places.filter((place) => place.id !== id))
   }
 
+  const activeScene = backdrop === 'none'
+    ? null
+    : backdrop === 'daily'
+      ? SCENES[dailySceneIndex()]
+      : SCENES.find(scene => scene.id === backdrop) ?? SCENES[0]
+
   return (
     <>
-      <div className={`chapel-scene sunlit-field${focusWriting ? ' scene-hidden' : ''}`} aria-hidden="true" />
+      <div className={`chapel-scene sunlit-field${activeScene ? ' has-scene-photo' : ''}${focusWriting ? ' scene-hidden' : ''}`} aria-hidden="true">
+        {activeScene && <img key={activeScene.id} src={`${import.meta.env.BASE_URL}images/${activeScene.file}`} alt="" width="1344" height="756" decoding="async" />}
+      </div>
       <main onClick={event => {
       // Pointer toolbar actions hand Space back to reading; Tab/Space remain native.
       if (event.detail > 0 && (event.target as HTMLElement).closest('.writing-tools button, .topbar button, .rail-button, .page-ribbon')) {
@@ -824,6 +853,16 @@ function App() {
                 </div>
                 <div className="segmented-control background-options" role="group" aria-label="Background">
                   {BACKGROUNDS.map(option => <button key={option.value} type="button" aria-pressed={theme === option.value} className={theme === option.value ? 'selected' : ''} onClick={() => setTheme(option.value)}>{option.label}</button>)}
+                </div>
+              </div>
+
+              <div className="settings-group">
+                <div className="setting-copy">
+                  <h2>Scene</h2>
+                  <p>Quiet photography around the page. Hidden in writing mode.</p>
+                </div>
+                <div className="scene-options" role="group" aria-label="Scene">
+                  {BACKDROP_OPTIONS.map(option => <button key={option.value} type="button" aria-pressed={backdrop === option.value} className={backdrop === option.value ? 'selected' : ''} onClick={() => setBackdrop(option.value)}>{option.label}</button>)}
                 </div>
               </div>
 
