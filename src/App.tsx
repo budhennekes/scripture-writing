@@ -566,9 +566,7 @@ function App() {
 
   return (
     <>
-      <div className={`chapel-scene${focusWriting ? ' scene-hidden' : ''}`} aria-hidden="true">
-        <img src={`${import.meta.env.BASE_URL}images/chapel-light.webp`} alt="" width="1672" height="941" decoding="async" />
-      </div>
+      <div className={`chapel-scene sunlit-field${focusWriting ? ' scene-hidden' : ''}`} aria-hidden="true" />
       <main onClick={event => {
       // Pointer toolbar actions hand Space back to reading; Tab/Space remain native.
       if (event.detail > 0 && (event.target as HTMLElement).closest('.writing-tools button, .topbar button, .rail-button, .page-ribbon')) {
@@ -607,6 +605,11 @@ function App() {
             <div className="chapter-caption"><span>Scripture, by hand.</span><span>Verse {currentVerse.number} of {lastVerseNumber}</span></div>
           </div>
           <div className="scripture" style={{ '--scripture-size': `${fontSize}px`, '--previous-height': `${previousHeight}px` } as React.CSSProperties}>
+            <header className="folio-heading" aria-hidden="true">
+              <span className="folio-book">{book.name}</span>
+              <span className="folio-dot" />
+              <span className="folio-chapter">Chapter {chapter.number}</span>
+            </header>
 
             {visibleVerses.map((verse) => {
               const isActive = verse.number === currentVerse.number

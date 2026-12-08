@@ -1,18 +1,27 @@
 /*
-  Final UI/UX polish layer.
-  Preserves Scripture's stillness, free-hand geometry, handedness mirroring,
-  and all accessibility / QA invariants while resolving visual seams,
-  theme parity, responsive alignment, and tactile dialog polish.
+  Pure Sunlit Folio — Final UI/UX Design Layer
+  Replaces the cropped chapel photo with warm morning light, a sculpted sunlit
+  limestone desk framing a luminous ivory reading folio, a fine-press running
+  book header, and a unified page-edge Next/Back instrument.
+  Preserves 0.0px writing-mode anchor lock, handedness mirroring, four themes,
+  offline capability, reduced-motion fidelity, and all 17 QA gates.
 */
 
-/* ---------- 1. Distinct, warm-harmonized four-theme surfaces ---------- */
+/* ---------- 1. Four sunlit, warm-harmonized editorial themes ---------- */
 :root,
 :root[data-theme='paper'] {
-  --page: #fffdf7;
+  --page: #fffdf8;
   --page-deep: #ece4d3;
   --page-elevated: #ffffff;
-  --ink: #2a3027;
-  --muted: #65685b;
+  --ambient-bg: #ebe3d3;
+  --ambient-light: radial-gradient(ellipse 72% 68% at 86% 6%, rgb(255 251 238 / 82%) 0%, rgb(252 244 224 / 36%) 46%, transparent 78%),
+    linear-gradient(155deg, rgb(255 250 236 / 45%) 0%, transparent 52%, rgb(186 173 148 / 18%) 100%);
+  --folio-border: rgb(74 66 48 / 12%);
+  --folio-shadow:
+    0 1px 2px rgb(48 40 26 / 5%),
+    0 18px 48px rgb(48 40 26 / 7%);
+  --ink: #292f26;
+  --muted: #646759;
   --faint: #929387;
   --line: rgb(68 63 48 / 14%);
   --line-strong: rgb(68 63 48 / 24%);
@@ -20,27 +29,36 @@
   --accent-soft: rgb(138 90 36 / 10%);
   --accent-soft-hover: rgb(138 90 36 / 16%);
   --control-border: rgb(68 63 48 / 22%);
-  --chapel-edge: clamp(110px, 19vw, 290px);
-  --nav-rule: rgb(68 63 48 / 18%);
-  --nav-rule-strong: rgb(68 63 48 / 28%);
+  --folio-max: 860px;
+  --nav-tab-width: clamp(154px, 12.5vw, 188px);
+  --nav-tab-height: 88px;
+  --nav-rule: rgb(68 63 48 / 15%);
+  --nav-rule-strong: rgb(68 63 48 / 23%);
   --nav-tab-shadow:
-    0 12px 30px rgb(38 32 22 / 11%),
-    0 2px 7px rgb(38 32 22 / 6%),
-    inset 0 1px 0 rgb(255 255 255 / 86%);
+    0 10px 26px rgb(42 35 22 / 9%),
+    0 2px 6px rgb(42 35 22 / 5%),
+    inset 0 1px 0 rgb(255 255 255 / 90%);
   --nav-tab-hover-shadow:
-    0 16px 36px rgb(38 32 22 / 14%),
-    0 3px 9px rgb(38 32 22 / 8%),
-    inset 0 1px 0 rgb(255 255 255 / 92%);
+    0 14px 32px rgb(42 35 22 / 12%),
+    0 3px 8px rgb(42 35 22 / 7%),
+    inset 0 1px 0 rgb(255 255 255 / 95%);
   --nav-tab-pressed:
-    inset 0 2px 8px rgb(38 32 22 / 14%),
-    0 4px 12px rgb(38 32 22 / 8%);
-  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2365685b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
+    inset 0 2px 7px rgb(42 35 22 / 13%),
+    0 4px 10px rgb(42 35 22 / 7%);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23646759' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
 }
 
 :root[data-theme='gray'] {
-  --page: #f2f1ec;
+  --page: #f4f3ef;
   --page-deep: #e4e2da;
-  --page-elevated: #f8f7f3;
+  --page-elevated: #faf9f6;
+  --ambient-bg: #e5e3dc;
+  --ambient-light: radial-gradient(ellipse 72% 68% at 86% 6%, rgb(250 249 245 / 72%) 0%, rgb(240 239 233 / 32%) 48%, transparent 78%),
+    linear-gradient(155deg, rgb(250 249 246 / 40%) 0%, transparent 54%, rgb(148 148 138 / 14%) 100%);
+  --folio-border: rgb(58 58 50 / 13%);
+  --folio-shadow:
+    0 1px 2px rgb(36 36 30 / 5%),
+    0 18px 46px rgb(36 36 30 / 7%);
   --ink: #272c26;
   --muted: #5e6258;
   --faint: #898c82;
@@ -55,9 +73,16 @@
 }
 
 :root[data-theme='sage'] {
-  --page: #edf1e8;
+  --page: #eef2ea;
   --page-deep: #dee5d6;
-  --page-elevated: #f4f7f1;
+  --page-elevated: #f5f8f2;
+  --ambient-bg: #dfe6d8;
+  --ambient-light: radial-gradient(ellipse 72% 68% at 86% 6%, rgb(246 250 241 / 72%) 0%, rgb(232 240 225 / 32%) 48%, transparent 78%),
+    linear-gradient(155deg, rgb(244 248 238 / 42%) 0%, transparent 54%, rgb(132 146 124 / 15%) 100%);
+  --folio-border: rgb(46 60 46 / 13%);
+  --folio-shadow:
+    0 1px 2px rgb(30 40 30 / 5%),
+    0 18px 46px rgb(30 40 30 / 7%);
   --ink: #242e25;
   --muted: #586357;
   --faint: #838e81;
@@ -74,11 +99,18 @@
 :root[data-theme='night'] {
   --page: #1c2219;
   --page-deep: #131711;
-  --page-elevated: #242b20;
+  --page-elevated: #232a1f;
+  --ambient-bg: #131711;
+  --ambient-light: radial-gradient(ellipse 68% 62% at 84% 8%, rgb(216 160 84 / 9%) 0%, rgb(216 160 84 / 3%) 44%, transparent 76%),
+    linear-gradient(160deg, rgb(42 50 38 / 28%) 0%, transparent 55%, rgb(6 8 6 / 44%) 100%);
+  --folio-border: rgb(243 238 226 / 9%);
+  --folio-shadow:
+    0 1px 2px rgb(0 0 0 / 28%),
+    0 20px 56px rgb(0 0 0 / 32%);
   --ink: #f3eee2;
   --muted: #beb8a8;
   --faint: #84897c;
-  --line: rgb(243 238 226 / 13%);
+  --line: rgb(243 238 226 / 12%);
   --line-strong: rgb(243 238 226 / 22%);
   --accent: #d8a054;
   --accent-soft: rgb(216 160 84 / 15%);
@@ -86,96 +118,156 @@
   --control-border: rgb(243 238 226 / 20%);
   --rail: #161b14;
   --rail-ink: #f3eee2;
-  --nav-rule: rgb(243 238 226 / 16%);
-  --nav-rule-strong: rgb(243 238 226 / 26%);
+  --nav-rule: rgb(243 238 226 / 14%);
+  --nav-rule-strong: rgb(243 238 226 / 22%);
   --nav-tab-shadow:
-    0 14px 32px rgb(0 0 0 / 34%),
+    0 12px 28px rgb(0 0 0 / 34%),
     0 2px 8px rgb(0 0 0 / 22%),
     inset 0 1px 0 rgb(255 255 255 / 9%);
   --nav-tab-hover-shadow:
-    0 18px 38px rgb(0 0 0 / 40%),
+    0 16px 36px rgb(0 0 0 / 42%),
     0 3px 10px rgb(0 0 0 / 26%),
     inset 0 1px 0 rgb(255 255 255 / 13%);
   --nav-tab-pressed:
     inset 0 2px 10px rgb(0 0 0 / 38%),
-    0 6px 16px rgb(0 0 0 / 24%);
+    0 6px 14px rgb(0 0 0 / 24%);
   --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23beb8a8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
 }
 
-/* ---------- 2. Seamless chapel atmosphere & zero text collision ---------- */
-.app-shell:not(.focus-writing) .scripture-wrap {
-  box-shadow: none;
+/* ---------- 2. Pure sunlit ambient field (zero photo) & Folio sheet ---------- */
+.chapel-scene {
+  background: var(--ambient-bg);
+  transition: opacity 280ms ease;
 }
 
-.app-shell:not(.focus-writing) .scripture-wrap::after {
-  width: var(--chapel-edge);
-  background:
-    linear-gradient(90deg, var(--page) 0%, color-mix(in srgb, var(--page) 86%, transparent) 18%, color-mix(in srgb, var(--page) 22%, transparent) 52%, transparent 100%),
-    linear-gradient(180deg, rgb(24 28 20 / 5%), rgb(24 28 20 / 16%)),
-    url('/images/chapel-light.webp') 58% 42% / cover;
-}
-
-:root[data-theme='night'] .app-shell:not(.focus-writing) .scripture-wrap::after {
-  background:
-    linear-gradient(90deg, var(--page) 0%, color-mix(in srgb, var(--page) 88%, transparent) 22%, color-mix(in srgb, var(--page) 46%, transparent) 56%, rgb(14 18 13 / 54%) 100%),
-    linear-gradient(180deg, rgb(12 16 11 / 52%), rgb(12 16 11 / 72%)),
-    url('/images/chapel-light.webp') 58% 42% / cover;
+.chapel-scene::after {
+  background: var(--ambient-light);
 }
 
 :root[data-theme='night'] .chapel-scene::after {
-  background: rgb(11 15 10 / 74%);
+  background: var(--ambient-light);
 }
 
-/* Keep identical horizontal geometry between normal and writing mode so Scripture never shifts on toggle. */
+/* Remove the old cropped chapel photo sliver completely. */
+.app-shell:not(.focus-writing) .scripture-wrap::after,
+:root[data-theme='night'] .app-shell:not(.focus-writing) .scripture-wrap::after {
+  content: none !important;
+  display: none !important;
+}
+
+/* Keep Night mode reader-panel rows identical to Light mode. */
+:root[data-theme='night'] .app-shell .reader-panel,
+:root[data-theme='night'] .app-shell.controls-right .reader-panel {
+  grid-template-rows: 68px minmax(0, 1fr) 56px;
+  background: transparent;
+}
+
+.app-shell.focus-writing .reader-panel,
+:root[data-theme='night'] .app-shell.focus-writing .reader-panel {
+  background: var(--page);
+}
+
+/* Top & bottom bands breathe openly in the sunlit ambient field — no muddy bar boxes. */
+.app-shell:not(.focus-writing) .writing-tools,
+.app-shell:not(.focus-writing) .reader-footer {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-color: transparent;
+}
+
+/* Desktop & Tablet: luminous ivory Folio Sheet centered in warm sunlit margins.
+   Exact same width, margins, border width, and padding in normal & focus-writing
+   so toggling writing mode moves Scripture by 0.0px. */
 @media (min-width: 601px) {
+  .app-shell .scripture-wrap,
+  .app-shell.focus-writing .scripture-wrap {
+    width: auto;
+    padding: clamp(92px, 18vh, 184px) clamp(40px, 6vw, 96px) 72px;
+    background: var(--page);
+    background-image: none;
+    border: 1px solid var(--folio-border);
+    border-radius: 14px;
+    box-shadow: var(--folio-shadow);
+    transition: border-color 240ms ease, box-shadow 260ms ease, border-radius 240ms ease;
+  }
+
   .app-shell.controls-left .scripture-wrap,
   .app-shell.controls-left.focus-writing .scripture-wrap {
-    padding-left: max(calc(var(--nav-tab-width) + 36px), clamp(32px, 8vw, 140px));
-    padding-right: max(calc(var(--chapel-edge) + 28px), clamp(32px, 8vw, 140px));
+    margin-left: max(calc(var(--nav-tab-width) + 28px), calc((100% - var(--folio-max)) / 2));
+    margin-right: max(28px, calc((100% - var(--folio-max)) / 2));
+    padding-left: clamp(40px, 6vw, 96px);
+    padding-right: clamp(40px, 6vw, 96px);
   }
 
   .app-shell.controls-right .scripture-wrap,
   .app-shell.controls-right.focus-writing .scripture-wrap {
-    padding-left: clamp(32px, 8vw, 140px);
-    padding-right: max(calc(var(--nav-tab-width) + 36px), calc(var(--chapel-edge) + 28px), clamp(32px, 8vw, 140px));
+    margin-left: max(28px, calc((100% - var(--folio-max)) / 2));
+    margin-right: max(calc(var(--nav-tab-width) + 28px), calc((100% - var(--folio-max)) / 2));
+    padding-left: clamp(40px, 6vw, 96px);
+    padding-right: clamp(40px, 6vw, 96px);
+  }
+
+  .app-shell.focus-writing .scripture-wrap {
+    border-color: transparent;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  /* Align the footer progress rule pixel-for-pixel with the Folio Sheet edges. */
+  .app-shell.controls-left .chapter-position {
+    left: max(calc(var(--nav-tab-width) + 28px), calc((100% - var(--folio-max)) / 2));
+    right: max(28px, calc((100% - var(--folio-max)) / 2));
+  }
+
+  .app-shell.controls-right .chapter-position {
+    left: max(28px, calc((100% - var(--folio-max)) / 2));
+    right: max(calc(var(--nav-tab-width) + 28px), calc((100% - var(--folio-max)) / 2));
   }
 }
 
-@media (min-width: 601px) and (max-width: 1000px) {
-  :root,
-  :root[data-theme='paper'],
-  :root[data-theme='gray'],
-  :root[data-theme='sage'],
-  :root[data-theme='night'] {
-    --chapel-edge: clamp(72px, 15vw, 136px);
-  }
-
-  .app-shell:not(.focus-writing) .scripture-wrap::after {
-    width: var(--chapel-edge);
-    background-position: 62% 44%;
-  }
+/* ---------- 3. Fine-press running folio header above Scripture ---------- */
+.folio-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+  padding: 0 0 18px 44px;
+  margin-bottom: 24px;
+  color: var(--muted);
+  font-family: var(--ui-font);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  user-select: none;
+  transition: opacity 220ms ease;
 }
 
-/* Luminous warm-tinted chrome instead of muddy semi-transparent grey bars. */
-.app-shell:not(.focus-writing) .writing-tools,
-.app-shell:not(.focus-writing) .reader-footer {
-  background: color-mix(in srgb, var(--page) 91%, transparent);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+.folio-heading::after {
+  content: '';
+  position: absolute;
+  left: 44px;
+  bottom: 0;
+  width: 28px;
+  height: 1.5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
-:root[data-theme='night'] .app-shell:not(.focus-writing) .writing-tools,
-:root[data-theme='night'] .app-shell:not(.focus-writing) .reader-footer {
-  background: color-mix(in srgb, var(--page) 93%, transparent);
+.folio-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 70%, transparent);
 }
 
-/* Ensure Night mode shares identical reader-panel row geometry (overrides chapel.css 88px row). */
-:root[data-theme='night'] .app-shell .reader-panel,
-:root[data-theme='night'] .app-shell.controls-right .reader-panel {
-  grid-template-rows: 68px minmax(0, 1fr) 56px;
+/* Fade out cleanly in writing mode without collapsing layout height (0.0px text shift). */
+.app-shell.focus-writing .folio-heading {
+  opacity: 0;
 }
 
-/* ---------- 3. Crisp toolbar alignment & zero hover double-styling ---------- */
+/* ---------- 4. Crisp toolbar alignment & zero hover double-styling ---------- */
 .app-shell .writing-tools {
   padding: 0 72px 0 32px;
   gap: 8px;
@@ -197,7 +289,7 @@
   color: var(--ink);
   text-decoration: none;
   border-color: var(--line);
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--page) 68%, var(--accent-soft));
 }
 
 .app-shell .writing-tools .reference-picker svg {
@@ -213,16 +305,13 @@
 }
 
 .app-shell .reference-picker .picker-copy > span:first-child {
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 600;
   letter-spacing: -0.005em;
   color: var(--ink);
 }
 
-.app-shell.focus-writing .writing-tools .reference-picker {
-  color: var(--muted);
-}
-
+.app-shell.focus-writing .writing-tools .reference-picker,
 .app-shell.focus-writing .writing-tools .reference-picker .picker-copy > span:first-child {
   color: var(--muted);
 }
@@ -230,6 +319,7 @@
 .app-shell.focus-writing .writing-tools .reference-picker:hover,
 .app-shell.focus-writing .writing-tools .reference-picker:hover .picker-copy > span:first-child {
   color: var(--ink);
+  background: var(--accent-soft);
 }
 
 .app-shell .writing-tools .writing-mode-button {
@@ -250,7 +340,7 @@
 
 .app-shell .writing-tools .writing-mode-button:hover {
   border-color: var(--line);
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--page) 68%, var(--accent-soft));
   color: var(--ink);
 }
 
@@ -292,7 +382,7 @@
 .app-shell .writing-tools .setup-button:hover {
   border-color: var(--line);
   color: var(--ink);
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--page) 68%, var(--accent-soft));
 }
 
 /* Bookmark sits on the exact same vertical centerline as Settings & Enter writing mode. */
@@ -312,7 +402,7 @@
 .app-shell .page-ribbon:hover {
   border-color: var(--line);
   color: var(--ink);
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--page) 68%, var(--accent-soft));
 }
 
 .app-shell .page-ribbon.selected,
@@ -335,56 +425,108 @@
   letter-spacing: 0.01em;
 }
 
-/* ---------- 4. Refined page-edge navigation tab & Back control ---------- */
-.app-shell .control-rail .control-stack {
-  gap: 10px;
+/* ---------- 5. Unified sculpted page-edge navigation instrument ---------- */
+@media (min-width: 601px) {
+  .app-shell .control-rail .control-stack {
+    gap: 8px;
+  }
+
+  .app-shell.focus-writing .control-rail .control-stack {
+    grid-template-rows: 46px var(--nav-tab-height);
+    gap: 8px;
+  }
+
+  /* Companion upper Back edge tab — same architectural silhouette as Next verse. */
+  .app-shell .control-rail .control-stack .previous-button {
+    width: 72px;
+    height: 46px;
+    margin: 0;
+    border: 1px solid var(--nav-rule);
+    color: var(--muted);
+    background-color: var(--page);
+    background-image: linear-gradient(
+      180deg,
+      var(--page-elevated) 0%,
+      color-mix(in srgb, var(--page) 94%, var(--page-deep)) 100%
+    );
+    box-shadow:
+      0 6px 16px rgb(42 35 22 / 7%),
+      0 1px 4px rgb(42 35 22 / 4%),
+      inset 0 1px 0 rgb(255 255 255 / 84%);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  :root[data-theme='night'] .app-shell .control-rail .control-stack .previous-button {
+    background-color: var(--page-elevated);
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--page-elevated) 100%, white 2%) 0%,
+      var(--page) 100%
+    );
+    box-shadow:
+      0 8px 18px rgb(0 0 0 / 28%),
+      inset 0 1px 0 rgb(255 255 255 / 8%);
+  }
+
+  .app-shell.controls-left .control-rail .control-stack .previous-button {
+    justify-self: start;
+    justify-content: flex-end;
+    margin-left: 0;
+    padding: 0 18px 0 0;
+    border-left: 0;
+    border-radius: 0 999px 999px 0;
+  }
+
+  .app-shell.controls-right .control-rail .control-stack .previous-button {
+    justify-self: end;
+    justify-content: flex-start;
+    margin-right: 0;
+    padding: 0 0 0 18px;
+    border-right: 0;
+    border-radius: 999px 0 0 999px;
+  }
+
+  /* Primary lower Next verse edge tab */
+  .app-shell .control-rail .control-stack .next-button {
+    width: var(--nav-tab-width);
+    height: var(--nav-tab-height);
+    gap: 10px;
+    border-color: var(--nav-rule-strong);
+    color: var(--ink);
+    background-color: var(--page);
+    background-image: linear-gradient(
+      180deg,
+      var(--page-elevated) 0%,
+      color-mix(in srgb, var(--page) 92%, var(--page-deep)) 100%
+    );
+    box-shadow: var(--nav-tab-shadow);
+    font-size: clamp(15px, 1.15vw, 17px);
+    font-weight: 620;
+    letter-spacing: -0.005em;
+  }
+
+  .app-shell.controls-left .control-rail .control-stack .next-button {
+    padding: 0 24px 0 20px;
+  }
+
+  .app-shell.controls-right .control-rail .control-stack .next-button {
+    padding: 0 20px 0 24px;
+  }
+
+  :root[data-theme='night'] .app-shell .control-rail .control-stack .next-button {
+    background-color: var(--page-elevated);
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--page-elevated) 100%, white 3%) 0%,
+      var(--page) 100%
+    );
+  }
 }
 
-.app-shell .control-rail .control-stack .previous-button {
-  width: 48px;
-  height: 48px;
-  border: 1px solid var(--nav-rule);
-  color: var(--muted);
-  background: color-mix(in srgb, var(--page-elevated) 92%, transparent);
-  box-shadow: 0 6px 18px rgb(36 31 22 / 8%), inset 0 1px 0 rgb(255 255 255 / 72%);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-
-:root[data-theme='night'] .app-shell .control-rail .control-stack .previous-button {
-  background: color-mix(in srgb, var(--page-elevated) 94%, transparent);
-  box-shadow: 0 8px 20px rgb(0 0 0 / 28%), inset 0 1px 0 rgb(255 255 255 / 8%);
-}
-
-.app-shell.controls-left .control-rail .control-stack .previous-button {
-  margin-left: 20px;
-}
-
-.app-shell.controls-right .control-rail .control-stack .previous-button {
-  margin-right: 20px;
-}
-
-.app-shell .control-rail .control-stack .next-button {
-  border-color: var(--nav-rule-strong);
-  color: var(--ink);
-  background-color: var(--page);
-  background-image: linear-gradient(
-    180deg,
-    var(--page-elevated) 0%,
-    color-mix(in srgb, var(--page) 92%, var(--page-deep)) 100%
-  );
-  box-shadow: var(--nav-tab-shadow);
-  font-weight: 640;
-  letter-spacing: -0.005em;
-}
-
-:root[data-theme='night'] .app-shell .control-rail .control-stack .next-button {
-  background-color: var(--page-elevated);
-  background-image: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--page-elevated) 100%, white 3%) 0%,
-    var(--page) 100%
-  );
+.app-shell .control-rail .control-stack .next-button::after {
+  content: none;
+  display: none;
 }
 
 .app-shell .control-rail .control-stack .next-button svg {
@@ -393,7 +535,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .app-shell .control-rail .control-stack .next-button:not(:disabled):hover {
-    border-color: color-mix(in srgb, var(--accent) 68%, var(--nav-rule-strong));
+    border-color: color-mix(in srgb, var(--accent) 65%, var(--nav-rule-strong));
     color: var(--ink);
     background-color: var(--page);
     background-image: linear-gradient(
@@ -416,24 +558,39 @@
   .app-shell .control-rail .control-stack .previous-button:not(:disabled):hover {
     border-color: color-mix(in srgb, var(--accent) 55%, var(--nav-rule-strong));
     color: var(--ink);
-    background: color-mix(in srgb, var(--page-elevated) 90%, var(--accent-soft));
-    box-shadow: 0 10px 22px rgb(36 31 22 / 11%);
+    background-color: var(--page);
+    background-image: linear-gradient(
+      180deg,
+      var(--page-elevated) 0%,
+      color-mix(in srgb, var(--page) 88%, var(--accent-soft)) 100%
+    );
+    box-shadow: 0 8px 20px rgb(42 35 22 / 10%);
+  }
+
+  :root[data-theme='night'] .app-shell .control-rail .control-stack .previous-button:not(:disabled):hover {
+    background-color: var(--page-elevated);
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--page-elevated) 92%, var(--accent-soft)) 0%,
+      var(--page) 100%
+    );
   }
 }
 
 .app-shell .control-rail .control-stack .rail-button:disabled {
   color: var(--faint);
-  border-color: color-mix(in srgb, var(--ink) 10%, transparent);
-  background: color-mix(in srgb, var(--page) 78%, transparent);
+  border-color: color-mix(in srgb, var(--ink) 9%, transparent);
+  background-color: color-mix(in srgb, var(--page) 64%, transparent);
+  background-image: none;
   box-shadow: none;
-  opacity: 0.65;
+  opacity: 0.62;
 }
 
 .app-shell .control-rail .control-stack .rail-button:disabled svg {
   color: var(--faint);
 }
 
-/* ---------- 5. Scripture optical alignment & footer balance ---------- */
+/* ---------- 6. Scripture optical alignment & footer balance ---------- */
 .scripture {
   text-rendering: optimizeLegibility;
   font-feature-settings: "kern" 1, "liga" 1, "onum" 0;
@@ -461,20 +618,19 @@
 }
 
 .chapter-position {
-  left: 32px;
-  right: 32px;
   top: 0;
   bottom: 0;
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
+  justify-content: center;
+  gap: 8px;
 }
 
 .chapter-position-line {
   height: 2px;
-  margin-top: -1px;
-  margin-bottom: 0;
-  background: transparent;
+  margin: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
 }
 
 .chapter-position-line span {
@@ -488,19 +644,19 @@
   height: 6px;
   top: -2px;
   right: -1px;
-  box-shadow: 0 0 0 2px var(--page);
+  box-shadow: 0 0 0 2px var(--ambient-bg);
 }
 
 .chapter-position p {
-  margin: auto 0;
-  font-size: 13px;
-  font-weight: 460;
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 480;
   letter-spacing: 0.01em;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- 6. Tablet & Mobile responsive toolbar, chapel, and dock ---------- */
+/* ---------- 7. Tablet & Mobile responsive layout & unified bottom arches ---------- */
 @media (min-width: 601px) and (max-width: 1000px) {
   .app-shell .reader-panel,
   .app-shell.controls-right .reader-panel,
@@ -552,7 +708,21 @@
   .app-shell.controls-right .reader-panel,
   :root[data-theme='night'] .app-shell .reader-panel,
   :root[data-theme='night'] .app-shell.controls-right .reader-panel {
-    grid-template-rows: 96px minmax(0, 1fr) 40px;
+    grid-template-rows: 96px minmax(0, 1fr) 44px;
+    background: var(--page);
+  }
+
+  .app-shell:not(.focus-writing) .writing-tools {
+    background: color-mix(in srgb, var(--ambient-bg) 56%, var(--page));
+    border-bottom: 1px solid var(--line);
+  }
+
+  .app-shell:not(.focus-writing) .reader-footer {
+    background: var(--page);
+  }
+
+  .app-shell:not(.focus-writing) .reader-footer {
+    background: var(--page);
   }
 
   .app-shell .writing-tools {
@@ -611,8 +781,26 @@
     height: 42px;
   }
 
-  .app-shell .scripture-wrap {
+  .app-shell .scripture-wrap,
+  .app-shell.focus-writing .scripture-wrap {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
     padding: 20px 22px 28px;
+    background: var(--page);
+    background-image: none;
+  }
+
+  .folio-heading {
+    padding: 0 0 14px 0;
+    margin-bottom: 18px;
+    font-size: 11px;
+  }
+
+  .folio-heading::after {
+    left: 0;
+    width: 24px;
   }
 
   .app-shell .verse.active sup {
@@ -620,38 +808,21 @@
     font-size: 15px;
   }
 
-  /* Subtle, graceful mobile bottom chapel whisper instead of a harsh pasted strip. */
-  .app-shell:not(.focus-writing) .scripture-wrap::after {
-    top: auto;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    width: auto;
-    height: 54px;
-    opacity: 0.72;
-    background:
-      linear-gradient(180deg, var(--page) 0%, color-mix(in srgb, var(--page) 68%, transparent) 38%, transparent 100%),
-      linear-gradient(180deg, rgb(24 28 20 / 6%), rgb(24 28 20 / 18%)),
-      url('/images/chapel-light.webp') 66% 48% / cover;
-  }
-
-  :root[data-theme='night'] .app-shell:not(.focus-writing) .scripture-wrap::after {
-    opacity: 0.55;
-    background:
-      linear-gradient(180deg, var(--page) 0%, color-mix(in srgb, var(--page) 74%, transparent) 42%, rgb(12 16 11 / 52%) 100%),
-      url('/images/chapel-light.webp') 66% 48% / cover;
-  }
-
   .app-shell .chapter-position {
     left: 22px;
     right: 22px;
+    gap: 6px;
+  }
+
+  .chapter-position-line span::after {
+    box-shadow: 0 0 0 2px var(--page);
   }
 
   .app-shell .chapter-position p {
     font-size: 12.5px;
   }
 
-  /* Give the circular Back button clean vertical breathing room beside the bottom Next arch. */
+  /* Unified mobile bottom arch pair: Next & Back share the exact same architectural edge. */
   .app-shell .control-rail,
   .app-shell.controls-right .control-rail,
   .app-shell.focus-writing .control-rail {
@@ -661,20 +832,31 @@
 
   .app-shell .control-rail .control-stack,
   .app-shell.focus-writing .control-rail .control-stack {
-    align-items: center;
-    height: 68px;
-    gap: 12px;
+    align-items: flex-end;
+    height: 66px;
+    gap: 10px;
   }
 
   .app-shell .control-rail .control-stack .previous-button,
   .app-shell.controls-left .control-rail .control-stack .previous-button,
   .app-shell.controls-right .control-rail .control-stack .previous-button {
-    flex: 0 0 52px;
-    width: 52px;
-    height: 52px;
-    min-height: 52px;
-    margin: 0 0 4px;
-    box-shadow: 0 4px 14px rgb(36 31 22 / 9%);
+    flex: 0 0 60px;
+    width: 60px;
+    height: 64px;
+    min-height: 64px;
+    margin: 0;
+    padding: 0;
+    justify-content: center;
+    border: 1px solid var(--nav-rule);
+    border-bottom: 0;
+    border-radius: 20px 20px 0 0;
+    background-color: var(--page);
+    background-image: linear-gradient(
+      180deg,
+      var(--page-elevated) 0%,
+      color-mix(in srgb, var(--page) 94%, var(--page-deep)) 100%
+    );
+    box-shadow: 0 -8px 20px rgb(42 35 22 / 7%), inset 0 1px 0 rgb(255 255 255 / 78%);
   }
 
   .app-shell .control-rail .control-stack .next-button,
@@ -683,22 +865,47 @@
     align-self: flex-end;
     height: 64px;
     min-height: 64px;
-    border-radius: 22px 22px 0 0;
-    box-shadow: 0 -10px 26px rgb(36 31 22 / 9%), inset 0 1px 0 rgb(255 255 255 / 78%);
+    border: 1px solid var(--nav-rule-strong);
+    border-bottom: 0;
+    border-radius: 20px 20px 0 0;
+    background-color: var(--page);
+    background-image: linear-gradient(
+      180deg,
+      var(--page-elevated) 0%,
+      color-mix(in srgb, var(--page) 92%, var(--page-deep)) 100%
+    );
+    box-shadow: 0 -10px 24px rgb(42 35 22 / 9%), inset 0 1px 0 rgb(255 255 255 / 84%);
   }
 
-  :root[data-theme='night'] .app-shell .control-rail .control-stack .next-button {
-    box-shadow: 0 -10px 26px rgb(0 0 0 / 28%), inset 0 1px 0 rgb(255 255 255 / 9%);
+  :root[data-theme='night'] .app-shell .control-rail .control-stack .next-button,
+  :root[data-theme='night'] .app-shell .control-rail .control-stack .previous-button {
+    background-color: var(--page-elevated);
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--page-elevated) 100%, white 3%) 0%,
+      var(--page) 100%
+    );
+    box-shadow: 0 -10px 24px rgb(0 0 0 / 28%), inset 0 1px 0 rgb(255 255 255 / 9%);
   }
 }
 
-/* Mobile landscape: restore tight single-row 54px header so Scripture is never clipped. */
+/* Mobile landscape: compact single-row 54px header & unified bottom arches. */
 @media (max-width: 1000px) and (max-height: 500px) and (pointer: coarse) {
   .app-shell .reader-panel,
   .app-shell.controls-right .reader-panel,
   :root[data-theme='night'] .app-shell .reader-panel,
   :root[data-theme='night'] .app-shell.controls-right .reader-panel {
     grid-template-rows: 54px minmax(0, 1fr) 32px;
+    background: var(--page);
+  }
+
+  .app-shell:not(.focus-writing) .writing-tools {
+    background: color-mix(in srgb, var(--ambient-bg) 56%, var(--page));
+    border-bottom: 1px solid var(--line);
+  }
+
+  .app-shell:not(.focus-writing) .reader-footer {
+    background: var(--page);
   }
 
   .app-shell .writing-tools {
@@ -736,37 +943,73 @@
     height: 40px;
   }
 
-  .app-shell .scripture-wrap {
+  .app-shell .scripture-wrap,
+  .app-shell.controls-left .scripture-wrap,
+  .app-shell.controls-right .scripture-wrap,
+  .app-shell.focus-writing .scripture-wrap,
+  .app-shell.controls-left.focus-writing .scripture-wrap,
+  .app-shell.controls-right.focus-writing .scripture-wrap {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
     padding: 12px 20px 16px;
+    background: var(--page);
+    background-image: none;
   }
 
-  .app-shell:not(.focus-writing) .scripture-wrap::after {
+  .folio-heading {
     display: none;
   }
 
-  .app-shell .chapter-position {
+  .app-shell .chapter-position,
+  .app-shell.controls-left .chapter-position,
+  .app-shell.controls-right .chapter-position {
     left: 20px;
     right: 20px;
+    gap: 4px;
+  }
+
+  .chapter-position-line span::after {
+    box-shadow: 0 0 0 2px var(--page);
   }
 
   .app-shell .chapter-position p {
     font-size: 11.5px;
   }
 
+  .app-shell .control-rail,
+  .app-shell.controls-right .control-rail,
+  .app-shell.focus-writing .control-rail {
+    background: var(--page);
+  }
+
   .app-shell .control-rail .control-stack,
   .app-shell.focus-writing .control-rail .control-stack {
-    align-items: center;
-    height: 56px;
+    align-items: flex-end;
+    height: 54px;
+    gap: 10px;
   }
 
   .app-shell .control-rail .control-stack .previous-button,
   .app-shell.controls-left .control-rail .control-stack .previous-button,
   .app-shell.controls-right .control-rail .control-stack .previous-button {
-    flex: 0 0 48px;
-    width: 48px;
-    height: 48px;
-    min-height: 48px;
+    flex: 0 0 54px;
+    width: 54px;
+    height: 52px;
+    min-height: 52px;
     margin: 0;
+    padding: 0;
+    justify-content: center;
+    border: 1px solid var(--nav-rule);
+    border-bottom: 0;
+    border-radius: 16px 16px 0 0;
+    background-color: var(--page);
+    background-image: linear-gradient(
+      180deg,
+      var(--page-elevated) 0%,
+      color-mix(in srgb, var(--page) 94%, var(--page-deep)) 100%
+    );
   }
 
   .app-shell .control-rail .control-stack .next-button,
@@ -775,11 +1018,11 @@
     align-self: flex-end;
     height: 52px;
     min-height: 52px;
-    border-radius: 18px 18px 0 0;
+    border-radius: 16px 16px 0 0;
   }
 }
 
-/* ---------- 7. Dialog surfaces, typography, & controls polish ---------- */
+/* ---------- 8. Dialog surfaces, typography, & controls polish ---------- */
 .dialog-backdrop {
   background: rgb(22 25 20 / 42%);
   backdrop-filter: blur(8px);
@@ -825,7 +1068,6 @@
   background: var(--accent-soft);
 }
 
-/* Fix double hairline below sticky heading in Settings on mobile and desktop. */
 .settings-dialog:not(.navigator-dialog):not(.welcome-dialog) > .dialog-heading {
   padding-bottom: 18px;
   margin-bottom: 0;
@@ -842,7 +1084,6 @@
   padding: 20px 0;
 }
 
-/* Custom select chevron with clean right breathing room. */
 .settings-dialog select {
   appearance: none;
   -webkit-appearance: none;
@@ -863,7 +1104,6 @@
   border-color: var(--accent);
 }
 
-/* Search field refinement */
 .navigator-dialog .reference-search {
   border: 1px solid var(--control-border);
   border-radius: 10px;
@@ -887,7 +1127,6 @@
   color: var(--muted);
 }
 
-/* Continue bar */
 .navigator-dialog .continue-place {
   padding: 13px 14px;
   margin: 0 -14px 18px;
@@ -910,7 +1149,6 @@
   max-width: none;
 }
 
-/* Starting points editorial cards */
 .navigator-dialog .starting-points > div {
   gap: 12px;
 }
@@ -930,7 +1168,6 @@
   border-top-color: var(--accent);
 }
 
-/* Random verse trigger */
 .discovery-alternative .random-verse,
 .discovery-alternative .return-place {
   color: var(--accent);
@@ -945,7 +1182,6 @@
   background: var(--accent-soft);
 }
 
-/* Book covers & chapter grid */
 .book-cover {
   border-radius: 10px;
   border: 1px solid var(--line);
@@ -1000,7 +1236,6 @@
   color: var(--page);
 }
 
-/* Settings: Scripture size A− / A+ */
 .settings-dialog .font-control {
   display: inline-flex;
   align-items: center;
@@ -1053,7 +1288,6 @@
   color: var(--ink);
 }
 
-/* Settings: Accurate, clearly visible theme swatches in all 4 themes */
 .settings-dialog .background-options {
   gap: 8px;
 }
@@ -1092,7 +1326,7 @@
 }
 
 .settings-dialog .background-options button:nth-child(1)::before {
-  background: #fffdf7;
+  background: #fffdf8;
 }
 
 .settings-dialog .background-options button:nth-child(2)::before {
@@ -1108,7 +1342,6 @@
   border-color: rgb(243 238 226 / 34%);
 }
 
-/* Settings: Line guide clear pill toggle */
 .settings-dialog .line-guide-button {
   display: inline-flex;
   align-items: center;
@@ -1167,7 +1400,6 @@
   transform: translateX(14px);
 }
 
-/* Segmented controls (Writing hand / Verses in view) */
 .segmented-control.hand-choice,
 .segmented-control.verse-choice {
   border: 1px solid var(--control-border);
@@ -1184,7 +1416,6 @@
   box-shadow: none;
 }
 
-/* Clean disclosure summaries (Keyboard shortcuts, Import, Specific verse) */
 .settings-dialog details.dialog-note,
 .settings-dialog details.personal-import,
 .settings-dialog details.specific-passage {
@@ -1302,7 +1533,6 @@
   text-underline-offset: 3px;
 }
 
-/* Welcome dialog tactile refinement */
 .welcome-desk {
   width: 224px;
   height: 108px;
@@ -1340,7 +1570,6 @@
   border-radius: 999px 0 0 999px;
 }
 
-/* Mobile dialog spacing polish */
 @media (max-width: 600px) {
   .app-shell .settings-dialog {
     padding: calc(16px + env(safe-area-inset-top, 0px)) 20px calc(28px + env(safe-area-inset-bottom, 0px));
@@ -1379,6 +1608,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .chapel-scene,
+  .folio-heading,
+  .app-shell .scripture-wrap,
   .line-guide-track,
   .line-guide-track::after,
   .settings-dialog details > summary::after,
