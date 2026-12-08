@@ -62,15 +62,15 @@ try {
     const svg = await (await fetch(new URL('favicon.svg', url))).text()
     assert.ok(!svg.includes('M326 145'), 'Old S favicon still served')
     const sw = await (await fetch(new URL('sw.js', url))).text()
-    assert.match(sw, /v20-chapel-scene-restored/)
-    results.push('icons: base-path links, single manifest, icons 200, new favicon served, SW cache v20')
+    assert.match(sw, /v21-page-edge-nav-fixed/)
+    results.push('icons: base-path links, single manifest, icons 200, new favicon served, SW cache v21')
   }
 
   // 3. Normal reader controls in every relevant state.
   for (const [label, opts] of [['desktop', { width: 1440, height: 900 }], ['desktop-left', { width: 1440, height: 900, hand: 'left' }], ['tablet', { width: 768, height: 900 }], ['phone', { width: 390, height: 844, mobile: true }], ['phone-left', { width: 390, height: 844, mobile: true, hand: 'left' }], ['phone-night', { width: 390, height: 844, mobile: true, theme: 'night' }], ['desktop-night', { width: 1440, height: 900, theme: 'night' }]]) {
     const page = await open(opts)
     const style = await page.$eval('.next-button', el => { const s = getComputedStyle(el); return { bg: s.backgroundColor, color: s.color, shadow: s.boxShadow, page: getComputedStyle(document.querySelector('.reader-panel')).backgroundColor } })
-    assert.equal(style.shadow, 'none', `${label}: Next still elevated`)
+    assert.notEqual(style.shadow, 'none', `${label}: page-edge Next tab should keep visible depth`)
     assert.ok(!/rgb\(60, 90, 65\)|rgb\(113, 135, 100\)/.test(style.bg), `${label}: green fill remains`)
     const next = await rect(page, '.next-button'), back = await rect(page, '.previous-button')
     assert.ok(next.h >= 48 && next.w >= 44 && back.h >= 44 && back.w >= 44, `${label}: target too small`)

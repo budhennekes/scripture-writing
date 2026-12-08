@@ -36,9 +36,9 @@ async function goToReference(page, ref) {
   await page.keyboard.up(process.platform === 'darwin' ? 'Meta' : 'Control')
   await page.type('[name="reference"]', ref)
   await page.keyboard.press('Enter')
-  await page.waitForFunction(expected => document.querySelector('.reference-picker')?.textContent?.includes(expected), {}, ref.replace(/\s+/, ' '))
-  // The reference updates before the closing dialog unmounts. Do not reuse its inert input.
+  // Dialog closing can win the race against the label update in headless Chrome.
   await page.waitForFunction(() => !document.querySelector('.dialog-backdrop'))
+  await page.waitForFunction(expected => document.querySelector('.reference-picker')?.textContent?.includes(expected), {}, ref.replace(/\s+/, ' '))
 }
 
 async function setTranslation(page, translation) {

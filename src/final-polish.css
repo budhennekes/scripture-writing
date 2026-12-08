@@ -1,0 +1,1389 @@
+/*
+  Final UI/UX polish layer.
+  Preserves Scripture's stillness, free-hand geometry, handedness mirroring,
+  and all accessibility / QA invariants while resolving visual seams,
+  theme parity, responsive alignment, and tactile dialog polish.
+*/
+
+/* ---------- 1. Distinct, warm-harmonized four-theme surfaces ---------- */
+:root,
+:root[data-theme='paper'] {
+  --page: #fffdf7;
+  --page-deep: #ece4d3;
+  --page-elevated: #ffffff;
+  --ink: #2a3027;
+  --muted: #65685b;
+  --faint: #929387;
+  --line: rgb(68 63 48 / 14%);
+  --line-strong: rgb(68 63 48 / 24%);
+  --accent: #8a5a24;
+  --accent-soft: rgb(138 90 36 / 10%);
+  --accent-soft-hover: rgb(138 90 36 / 16%);
+  --control-border: rgb(68 63 48 / 22%);
+  --chapel-edge: clamp(110px, 19vw, 290px);
+  --nav-rule: rgb(68 63 48 / 18%);
+  --nav-rule-strong: rgb(68 63 48 / 28%);
+  --nav-tab-shadow:
+    0 12px 30px rgb(38 32 22 / 11%),
+    0 2px 7px rgb(38 32 22 / 6%),
+    inset 0 1px 0 rgb(255 255 255 / 86%);
+  --nav-tab-hover-shadow:
+    0 16px 36px rgb(38 32 22 / 14%),
+    0 3px 9px rgb(38 32 22 / 8%),
+    inset 0 1px 0 rgb(255 255 255 / 92%);
+  --nav-tab-pressed:
+    inset 0 2px 8px rgb(38 32 22 / 14%),
+    0 4px 12px rgb(38 32 22 / 8%);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2365685b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
+}
+
+:root[data-theme='gray'] {
+  --page: #f2f1ec;
+  --page-deep: #e4e2da;
+  --page-elevated: #f8f7f3;
+  --ink: #272c26;
+  --muted: #5e6258;
+  --faint: #898c82;
+  --line: rgb(58 58 50 / 15%);
+  --line-strong: rgb(58 58 50 / 25%);
+  --accent: #82531f;
+  --accent-soft: rgb(130 83 31 / 10%);
+  --accent-soft-hover: rgb(130 83 31 / 16%);
+  --control-border: rgb(58 58 50 / 22%);
+  --rail: #e4e2da;
+  --rail-ink: #272c26;
+}
+
+:root[data-theme='sage'] {
+  --page: #edf1e8;
+  --page-deep: #dee5d6;
+  --page-elevated: #f4f7f1;
+  --ink: #242e25;
+  --muted: #586357;
+  --faint: #838e81;
+  --line: rgb(46 60 46 / 15%);
+  --line-strong: rgb(46 60 46 / 25%);
+  --accent: #7f521f;
+  --accent-soft: rgb(127 82 31 / 10%);
+  --accent-soft-hover: rgb(127 82 31 / 16%);
+  --control-border: rgb(46 60 46 / 22%);
+  --rail: #dee5d6;
+  --rail-ink: #242e25;
+}
+
+:root[data-theme='night'] {
+  --page: #1c2219;
+  --page-deep: #131711;
+  --page-elevated: #242b20;
+  --ink: #f3eee2;
+  --muted: #beb8a8;
+  --faint: #84897c;
+  --line: rgb(243 238 226 / 13%);
+  --line-strong: rgb(243 238 226 / 22%);
+  --accent: #d8a054;
+  --accent-soft: rgb(216 160 84 / 15%);
+  --accent-soft-hover: rgb(216 160 84 / 23%);
+  --control-border: rgb(243 238 226 / 20%);
+  --rail: #161b14;
+  --rail-ink: #f3eee2;
+  --nav-rule: rgb(243 238 226 / 16%);
+  --nav-rule-strong: rgb(243 238 226 / 26%);
+  --nav-tab-shadow:
+    0 14px 32px rgb(0 0 0 / 34%),
+    0 2px 8px rgb(0 0 0 / 22%),
+    inset 0 1px 0 rgb(255 255 255 / 9%);
+  --nav-tab-hover-shadow:
+    0 18px 38px rgb(0 0 0 / 40%),
+    0 3px 10px rgb(0 0 0 / 26%),
+    inset 0 1px 0 rgb(255 255 255 / 13%);
+  --nav-tab-pressed:
+    inset 0 2px 10px rgb(0 0 0 / 38%),
+    0 6px 16px rgb(0 0 0 / 24%);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23beb8a8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
+}
+
+/* ---------- 2. Seamless chapel atmosphere & zero text collision ---------- */
+.app-shell:not(.focus-writing) .scripture-wrap {
+  box-shadow: none;
+}
+
+.app-shell:not(.focus-writing) .scripture-wrap::after {
+  width: var(--chapel-edge);
+  background:
+    linear-gradient(90deg, var(--page) 0%, color-mix(in srgb, var(--page) 86%, transparent) 18%, color-mix(in srgb, var(--page) 22%, transparent) 52%, transparent 100%),
+    linear-gradient(180deg, rgb(24 28 20 / 5%), rgb(24 28 20 / 16%)),
+    url('/images/chapel-light.webp') 58% 42% / cover;
+}
+
+:root[data-theme='night'] .app-shell:not(.focus-writing) .scripture-wrap::after {
+  background:
+    linear-gradient(90deg, var(--page) 0%, color-mix(in srgb, var(--page) 88%, transparent) 22%, color-mix(in srgb, var(--page) 46%, transparent) 56%, rgb(14 18 13 / 54%) 100%),
+    linear-gradient(180deg, rgb(12 16 11 / 52%), rgb(12 16 11 / 72%)),
+    url('/images/chapel-light.webp') 58% 42% / cover;
+}
+
+:root[data-theme='night'] .chapel-scene::after {
+  background: rgb(11 15 10 / 74%);
+}
+
+/* Keep identical horizontal geometry between normal and writing mode so Scripture never shifts on toggle. */
+@media (min-width: 601px) {
+  .app-shell.controls-left .scripture-wrap,
+  .app-shell.controls-left.focus-writing .scripture-wrap {
+    padding-left: max(calc(var(--nav-tab-width) + 36px), clamp(32px, 8vw, 140px));
+    padding-right: max(calc(var(--chapel-edge) + 28px), clamp(32px, 8vw, 140px));
+  }
+
+  .app-shell.controls-right .scripture-wrap,
+  .app-shell.controls-right.focus-writing .scripture-wrap {
+    padding-left: clamp(32px, 8vw, 140px);
+    padding-right: max(calc(var(--nav-tab-width) + 36px), calc(var(--chapel-edge) + 28px), clamp(32px, 8vw, 140px));
+  }
+}
+
+@media (min-width: 601px) and (max-width: 1000px) {
+  :root,
+  :root[data-theme='paper'],
+  :root[data-theme='gray'],
+  :root[data-theme='sage'],
+  :root[data-theme='night'] {
+    --chapel-edge: clamp(72px, 15vw, 136px);
+  }
+
+  .app-shell:not(.focus-writing) .scripture-wrap::after {
+    width: var(--chapel-edge);
+    background-position: 62% 44%;
+  }
+}
+
+/* Luminous warm-tinted chrome instead of muddy semi-transparent grey bars. */
+.app-shell:not(.focus-writing) .writing-tools,
+.app-shell:not(.focus-writing) .reader-footer {
+  background: color-mix(in srgb, var(--page) 91%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+:root[data-theme='night'] .app-shell:not(.focus-writing) .writing-tools,
+:root[data-theme='night'] .app-shell:not(.focus-writing) .reader-footer {
+  background: color-mix(in srgb, var(--page) 93%, transparent);
+}
+
+/* Ensure Night mode shares identical reader-panel row geometry (overrides chapel.css 88px row). */
+:root[data-theme='night'] .app-shell .reader-panel,
+:root[data-theme='night'] .app-shell.controls-right .reader-panel {
+  grid-template-rows: 68px minmax(0, 1fr) 56px;
+}
+
+/* ---------- 3. Crisp toolbar alignment & zero hover double-styling ---------- */
+.app-shell .writing-tools {
+  padding: 0 72px 0 32px;
+  gap: 8px;
+}
+
+.app-shell .writing-tools .reference-picker {
+  min-height: 44px;
+  padding: 6px 12px 6px 10px;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: var(--ink);
+  background: transparent;
+  text-decoration: none;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.app-shell .writing-tools .reference-picker:hover {
+  color: var(--ink);
+  text-decoration: none;
+  border-color: var(--line);
+  background: var(--accent-soft);
+}
+
+.app-shell .writing-tools .reference-picker svg {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  transition: transform 160ms var(--reader-ease, ease-out), color 140ms ease;
+}
+
+.app-shell .writing-tools .reference-picker:hover svg {
+  color: var(--accent);
+  transform: translateY(1px);
+}
+
+.app-shell .reference-picker .picker-copy > span:first-child {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+}
+
+.app-shell.focus-writing .writing-tools .reference-picker {
+  color: var(--muted);
+}
+
+.app-shell.focus-writing .writing-tools .reference-picker .picker-copy > span:first-child {
+  color: var(--muted);
+}
+
+.app-shell.focus-writing .writing-tools .reference-picker:hover,
+.app-shell.focus-writing .writing-tools .reference-picker:hover .picker-copy > span:first-child {
+  color: var(--ink);
+}
+
+.app-shell .writing-tools .writing-mode-button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: var(--ink);
+  background: transparent;
+  font-size: 14.5px;
+  font-weight: 560;
+  letter-spacing: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.app-shell .writing-tools .writing-mode-button:hover {
+  border-color: var(--line);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.app-shell.focus-writing .writing-tools .writing-mode-button {
+  border: 1px solid var(--line);
+  color: var(--muted);
+  background: color-mix(in srgb, var(--page) 92%, transparent);
+}
+
+.app-shell.focus-writing .writing-tools .writing-mode-button:hover {
+  border-color: var(--accent);
+  color: var(--ink);
+  background: var(--accent-soft);
+}
+
+.focus-writing .writing-tools .writing-mode-button::after {
+  content: 'Esc';
+  margin-left: 4px;
+  padding: 2px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--page-deep) 55%, transparent);
+  font: 500 11px/1.2 var(--ui-font);
+  letter-spacing: 0.02em;
+}
+
+.app-shell .writing-tools .setup-button {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: var(--muted);
+  background: transparent;
+}
+
+.app-shell .writing-tools .setup-button:hover {
+  border-color: var(--line);
+  color: var(--ink);
+  background: var(--accent-soft);
+}
+
+/* Bookmark sits on the exact same vertical centerline as Settings & Enter writing mode. */
+.app-shell .page-ribbon {
+  top: 12px;
+  right: 20px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: var(--muted);
+  background: transparent;
+  display: grid;
+  place-items: center;
+}
+
+.app-shell .page-ribbon:hover {
+  border-color: var(--line);
+  color: var(--ink);
+  background: var(--accent-soft);
+}
+
+.app-shell .page-ribbon.selected,
+.app-shell .page-ribbon.selected:hover {
+  border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.app-shell .page-ribbon svg,
+.app-shell .writing-tools .setup-button svg {
+  width: 19px;
+  height: 19px;
+}
+
+.bookmark-confirmation {
+  top: calc(100% + 2px);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+/* ---------- 4. Refined page-edge navigation tab & Back control ---------- */
+.app-shell .control-rail .control-stack {
+  gap: 10px;
+}
+
+.app-shell .control-rail .control-stack .previous-button {
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--nav-rule);
+  color: var(--muted);
+  background: color-mix(in srgb, var(--page-elevated) 92%, transparent);
+  box-shadow: 0 6px 18px rgb(36 31 22 / 8%), inset 0 1px 0 rgb(255 255 255 / 72%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+:root[data-theme='night'] .app-shell .control-rail .control-stack .previous-button {
+  background: color-mix(in srgb, var(--page-elevated) 94%, transparent);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 28%), inset 0 1px 0 rgb(255 255 255 / 8%);
+}
+
+.app-shell.controls-left .control-rail .control-stack .previous-button {
+  margin-left: 20px;
+}
+
+.app-shell.controls-right .control-rail .control-stack .previous-button {
+  margin-right: 20px;
+}
+
+.app-shell .control-rail .control-stack .next-button {
+  border-color: var(--nav-rule-strong);
+  color: var(--ink);
+  background-color: var(--page);
+  background-image: linear-gradient(
+    180deg,
+    var(--page-elevated) 0%,
+    color-mix(in srgb, var(--page) 92%, var(--page-deep)) 100%
+  );
+  box-shadow: var(--nav-tab-shadow);
+  font-weight: 640;
+  letter-spacing: -0.005em;
+}
+
+:root[data-theme='night'] .app-shell .control-rail .control-stack .next-button {
+  background-color: var(--page-elevated);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--page-elevated) 100%, white 3%) 0%,
+    var(--page) 100%
+  );
+}
+
+.app-shell .control-rail .control-stack .next-button svg {
+  color: var(--accent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .app-shell .control-rail .control-stack .next-button:not(:disabled):hover {
+    border-color: color-mix(in srgb, var(--accent) 68%, var(--nav-rule-strong));
+    color: var(--ink);
+    background-color: var(--page);
+    background-image: linear-gradient(
+      180deg,
+      var(--page-elevated) 0%,
+      color-mix(in srgb, var(--page) 86%, var(--accent-soft)) 100%
+    );
+    box-shadow: var(--nav-tab-hover-shadow);
+  }
+
+  :root[data-theme='night'] .app-shell .control-rail .control-stack .next-button:not(:disabled):hover {
+    background-color: var(--page-elevated);
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--page-elevated) 90%, var(--accent-soft)) 0%,
+      color-mix(in srgb, var(--page) 92%, var(--accent-soft)) 100%
+    );
+  }
+
+  .app-shell .control-rail .control-stack .previous-button:not(:disabled):hover {
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--nav-rule-strong));
+    color: var(--ink);
+    background: color-mix(in srgb, var(--page-elevated) 90%, var(--accent-soft));
+    box-shadow: 0 10px 22px rgb(36 31 22 / 11%);
+  }
+}
+
+.app-shell .control-rail .control-stack .rail-button:disabled {
+  color: var(--faint);
+  border-color: color-mix(in srgb, var(--ink) 10%, transparent);
+  background: color-mix(in srgb, var(--page) 78%, transparent);
+  box-shadow: none;
+  opacity: 0.65;
+}
+
+.app-shell .control-rail .control-stack .rail-button:disabled svg {
+  color: var(--faint);
+}
+
+/* ---------- 5. Scripture optical alignment & footer balance ---------- */
+.scripture {
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "kern" 1, "liga" 1, "onum" 0;
+}
+
+.verse.active sup {
+  padding-top: 0.34em;
+  font-family: 'Newsreader Variable', Georgia, serif;
+  font-size: clamp(14px, 0.44em, 20px);
+  font-style: italic;
+  font-weight: 500;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.verse.companion sup {
+  padding-top: 0.34em;
+  font-size: clamp(14px, 0.44em, 20px);
+}
+
+.reader-footer {
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+}
+
+.chapter-position {
+  left: 32px;
+  right: 32px;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+
+.chapter-position-line {
+  height: 2px;
+  margin-top: -1px;
+  margin-bottom: 0;
+  background: transparent;
+}
+
+.chapter-position-line span {
+  height: 2px;
+  background: var(--accent);
+  border-radius: 999px;
+}
+
+.chapter-position-line span::after {
+  width: 6px;
+  height: 6px;
+  top: -2px;
+  right: -1px;
+  box-shadow: 0 0 0 2px var(--page);
+}
+
+.chapter-position p {
+  margin: auto 0;
+  font-size: 13px;
+  font-weight: 460;
+  letter-spacing: 0.01em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 6. Tablet & Mobile responsive toolbar, chapel, and dock ---------- */
+@media (min-width: 601px) and (max-width: 1000px) {
+  .app-shell .reader-panel,
+  .app-shell.controls-right .reader-panel,
+  :root[data-theme='night'] .app-shell .reader-panel,
+  :root[data-theme='night'] .app-shell.controls-right .reader-panel {
+    grid-template-rows: 98px minmax(0, 1fr) 52px;
+  }
+
+  .app-shell .writing-tools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 44px;
+    grid-template-rows: 44px 44px;
+    gap: 2px 6px;
+    padding: 4px 16px 4px 20px;
+    align-items: center;
+  }
+
+  .app-shell .writing-tools .writing-reference {
+    grid-column: 1 / 3;
+    grid-row: 1;
+    margin: 0;
+  }
+
+  .app-shell .writing-tools .writing-mode-button {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+  }
+
+  .app-shell.focus-writing .writing-tools .writing-mode-button {
+    grid-column: 2 / 4;
+    justify-self: end;
+  }
+
+  .app-shell .writing-tools .setup-button {
+    grid-column: 3;
+    grid-row: 2;
+    justify-self: end;
+  }
+
+  .app-shell .page-ribbon {
+    top: 4px;
+    right: 16px;
+  }
+}
+
+@media (max-width: 600px) {
+  .app-shell .reader-panel,
+  .app-shell.controls-right .reader-panel,
+  :root[data-theme='night'] .app-shell .reader-panel,
+  :root[data-theme='night'] .app-shell.controls-right .reader-panel {
+    grid-template-rows: 96px minmax(0, 1fr) 40px;
+  }
+
+  .app-shell .writing-tools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 44px;
+    grid-template-rows: 44px 42px;
+    gap: 2px 4px;
+    padding: 4px 12px 4px 14px;
+    align-items: center;
+  }
+
+  .app-shell .writing-tools .writing-reference {
+    grid-column: 1 / 3;
+    grid-row: 1;
+    margin: 0;
+    padding-right: 0;
+  }
+
+  .app-shell .writing-tools .reference-picker {
+    padding: 4px 8px 4px 6px;
+    min-height: 44px;
+  }
+
+  .app-shell .reference-picker .picker-copy > span:first-child {
+    font-size: 15.5px;
+  }
+
+  .app-shell .writing-tools .writing-mode-button {
+    grid-column: 2;
+    grid-row: 2;
+    min-height: 40px;
+    padding: 0 11px;
+    font-size: 13.5px;
+    justify-self: end;
+  }
+
+  .app-shell.focus-writing .writing-tools .writing-mode-button {
+    grid-column: 2 / 4;
+    justify-self: end;
+  }
+
+  .app-shell .writing-tools .setup-button {
+    grid-column: 3;
+    grid-row: 2;
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    min-height: 42px;
+    justify-self: end;
+  }
+
+  .app-shell .page-ribbon {
+    top: 4px;
+    right: 12px;
+    width: 42px;
+    height: 42px;
+  }
+
+  .app-shell .scripture-wrap {
+    padding: 20px 22px 28px;
+  }
+
+  .app-shell .verse.active sup {
+    padding-top: 0;
+    font-size: 15px;
+  }
+
+  /* Subtle, graceful mobile bottom chapel whisper instead of a harsh pasted strip. */
+  .app-shell:not(.focus-writing) .scripture-wrap::after {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    height: 54px;
+    opacity: 0.72;
+    background:
+      linear-gradient(180deg, var(--page) 0%, color-mix(in srgb, var(--page) 68%, transparent) 38%, transparent 100%),
+      linear-gradient(180deg, rgb(24 28 20 / 6%), rgb(24 28 20 / 18%)),
+      url('/images/chapel-light.webp') 66% 48% / cover;
+  }
+
+  :root[data-theme='night'] .app-shell:not(.focus-writing) .scripture-wrap::after {
+    opacity: 0.55;
+    background:
+      linear-gradient(180deg, var(--page) 0%, color-mix(in srgb, var(--page) 74%, transparent) 42%, rgb(12 16 11 / 52%) 100%),
+      url('/images/chapel-light.webp') 66% 48% / cover;
+  }
+
+  .app-shell .chapter-position {
+    left: 22px;
+    right: 22px;
+  }
+
+  .app-shell .chapter-position p {
+    font-size: 12.5px;
+  }
+
+  /* Give the circular Back button clean vertical breathing room beside the bottom Next arch. */
+  .app-shell .control-rail,
+  .app-shell.controls-right .control-rail,
+  .app-shell.focus-writing .control-rail {
+    padding: 4px 16px env(safe-area-inset-bottom, 0px);
+    background: var(--page);
+  }
+
+  .app-shell .control-rail .control-stack,
+  .app-shell.focus-writing .control-rail .control-stack {
+    align-items: center;
+    height: 68px;
+    gap: 12px;
+  }
+
+  .app-shell .control-rail .control-stack .previous-button,
+  .app-shell.controls-left .control-rail .control-stack .previous-button,
+  .app-shell.controls-right .control-rail .control-stack .previous-button {
+    flex: 0 0 52px;
+    width: 52px;
+    height: 52px;
+    min-height: 52px;
+    margin: 0 0 4px;
+    box-shadow: 0 4px 14px rgb(36 31 22 / 9%);
+  }
+
+  .app-shell .control-rail .control-stack .next-button,
+  .app-shell.controls-left .control-rail .control-stack .next-button,
+  .app-shell.controls-right .control-rail .control-stack .next-button {
+    align-self: flex-end;
+    height: 64px;
+    min-height: 64px;
+    border-radius: 22px 22px 0 0;
+    box-shadow: 0 -10px 26px rgb(36 31 22 / 9%), inset 0 1px 0 rgb(255 255 255 / 78%);
+  }
+
+  :root[data-theme='night'] .app-shell .control-rail .control-stack .next-button {
+    box-shadow: 0 -10px 26px rgb(0 0 0 / 28%), inset 0 1px 0 rgb(255 255 255 / 9%);
+  }
+}
+
+/* Mobile landscape: restore tight single-row 54px header so Scripture is never clipped. */
+@media (max-width: 1000px) and (max-height: 500px) and (pointer: coarse) {
+  .app-shell .reader-panel,
+  .app-shell.controls-right .reader-panel,
+  :root[data-theme='night'] .app-shell .reader-panel,
+  :root[data-theme='night'] .app-shell.controls-right .reader-panel {
+    grid-template-rows: 54px minmax(0, 1fr) 32px;
+  }
+
+  .app-shell .writing-tools {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 58px 4px 14px;
+  }
+
+  .app-shell .writing-tools .writing-reference {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0 auto 0 0;
+  }
+
+  .app-shell .writing-tools .writing-mode-button {
+    min-height: 40px;
+    padding: 0 10px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .app-shell .writing-tools .setup-button {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .app-shell .page-ribbon {
+    top: 7px;
+    right: 10px;
+    width: 40px;
+    height: 40px;
+  }
+
+  .app-shell .scripture-wrap {
+    padding: 12px 20px 16px;
+  }
+
+  .app-shell:not(.focus-writing) .scripture-wrap::after {
+    display: none;
+  }
+
+  .app-shell .chapter-position {
+    left: 20px;
+    right: 20px;
+  }
+
+  .app-shell .chapter-position p {
+    font-size: 11.5px;
+  }
+
+  .app-shell .control-rail .control-stack,
+  .app-shell.focus-writing .control-rail .control-stack {
+    align-items: center;
+    height: 56px;
+  }
+
+  .app-shell .control-rail .control-stack .previous-button,
+  .app-shell.controls-left .control-rail .control-stack .previous-button,
+  .app-shell.controls-right .control-rail .control-stack .previous-button {
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
+    min-height: 48px;
+    margin: 0;
+  }
+
+  .app-shell .control-rail .control-stack .next-button,
+  .app-shell.controls-left .control-rail .control-stack .next-button,
+  .app-shell.controls-right .control-rail .control-stack .next-button {
+    align-self: flex-end;
+    height: 52px;
+    min-height: 52px;
+    border-radius: 18px 18px 0 0;
+  }
+}
+
+/* ---------- 7. Dialog surfaces, typography, & controls polish ---------- */
+.dialog-backdrop {
+  background: rgb(22 25 20 / 42%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+:root[data-theme='night'] .dialog-backdrop {
+  background: rgb(8 11 8 / 68%);
+}
+
+.settings-dialog {
+  border-radius: 16px;
+  padding: 32px 34px;
+  border: 1px solid var(--line);
+  background: var(--page);
+  box-shadow:
+    0 24px 72px rgb(24 22 16 / 18%),
+    0 4px 16px rgb(24 22 16 / 8%);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+:root[data-theme='night'] .settings-dialog {
+  border-color: var(--line-strong);
+  box-shadow: 0 28px 80px rgb(0 0 0 / 50%);
+}
+
+.close-button {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--muted);
+  background: transparent;
+  font-size: 22px;
+  line-height: 1;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.close-button:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+  background: var(--accent-soft);
+}
+
+/* Fix double hairline below sticky heading in Settings on mobile and desktop. */
+.settings-dialog:not(.navigator-dialog):not(.welcome-dialog) > .dialog-heading {
+  padding-bottom: 18px;
+  margin-bottom: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings-dialog > .dialog-heading + .settings-group {
+  border-top: 0;
+}
+
+.settings-dialog .settings-group {
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+  padding: 20px 0;
+}
+
+/* Custom select chevron with clean right breathing room. */
+.settings-dialog select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 10px 38px 10px 14px;
+  background-color: var(--page-elevated);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px 16px;
+  color: var(--ink);
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.settings-dialog select:hover {
+  border-color: var(--accent);
+}
+
+/* Search field refinement */
+.navigator-dialog .reference-search {
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+  background: var(--page-elevated);
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.navigator-dialog .reference-search:hover {
+  border-color: var(--line-strong);
+}
+
+.navigator-dialog .reference-search:focus-within {
+  border-color: var(--accent);
+  outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 1px;
+}
+
+.navigator-dialog .reference-search > svg {
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+
+/* Continue bar */
+.navigator-dialog .continue-place {
+  padding: 13px 14px;
+  margin: 0 -14px 18px;
+  width: calc(100% + 28px);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 10px 10px 0 0;
+  background: transparent;
+  transition: background-color 140ms ease;
+}
+
+.navigator-dialog .continue-place:hover {
+  background: var(--accent-soft);
+}
+
+.navigator-dialog .continue-place span {
+  color: var(--accent);
+  font-weight: 550;
+  white-space: nowrap;
+  max-width: none;
+}
+
+/* Starting points editorial cards */
+.navigator-dialog .starting-points > div {
+  gap: 12px;
+}
+
+.navigator-dialog .starting-points button {
+  padding: 14px 14px 15px;
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--accent);
+  border-radius: 4px 4px 10px 10px;
+  background: transparent;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.navigator-dialog .starting-points button:hover {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  border-top-color: var(--accent);
+}
+
+/* Random verse trigger */
+.discovery-alternative .random-verse,
+.discovery-alternative .return-place {
+  color: var(--accent);
+  padding: 6px 10px;
+  margin-left: -10px;
+  border-radius: 8px;
+  transition: background-color 140ms ease;
+}
+
+.discovery-alternative .random-verse:hover,
+.discovery-alternative .return-place:hover {
+  background: var(--accent-soft);
+}
+
+/* Book covers & chapter grid */
+.book-cover {
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--page);
+  background-image: none;
+  box-shadow: none;
+  padding: 16px 36px 15px 18px;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.book-cover:hover,
+.book-cover[aria-expanded='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  background-image: none;
+  box-shadow: none;
+}
+
+.book-cover::after {
+  right: 16px;
+  top: 50%;
+  margin-top: -4px;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+}
+
+.book-cover[aria-expanded='true']::after {
+  border-color: var(--accent);
+  margin-top: -1px;
+}
+
+.chapter-grid button {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 560;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.chapter-grid button:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.chapter-grid button[aria-current='location'],
+.chapter-grid button[aria-current='location']:hover {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--page);
+}
+
+/* Settings: Scripture size A− / A+ */
+.settings-dialog .font-control {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 2px;
+  background: transparent;
+}
+
+.settings-dialog .font-control button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 560;
+  letter-spacing: -0.02em;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.settings-dialog .font-control button:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.settings-dialog .font-control .size-sign {
+  font-size: 13px;
+  font-weight: 650;
+  margin-left: 1px;
+  transform: translateY(-4px);
+  color: var(--muted);
+}
+
+.settings-dialog .font-control button:hover:not(:disabled) .size-sign {
+  color: var(--accent);
+}
+
+.settings-dialog .font-control strong {
+  min-width: 44px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* Settings: Accurate, clearly visible theme swatches in all 4 themes */
+.settings-dialog .background-options {
+  gap: 8px;
+}
+
+.settings-dialog .background-options button {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 520;
+  gap: 9px;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.settings-dialog .background-options button:hover {
+  border-color: var(--line-strong);
+  background: var(--accent-soft);
+}
+
+.settings-dialog .background-options button.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-weight: 640;
+}
+
+.settings-dialog .background-options button::before {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--ink) 26%, transparent);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 22%);
+}
+
+.settings-dialog .background-options button:nth-child(1)::before {
+  background: #fffdf7;
+}
+
+.settings-dialog .background-options button:nth-child(2)::before {
+  background: #e5e3db;
+}
+
+.settings-dialog .background-options button:nth-child(3)::before {
+  background: #dce4d5;
+}
+
+.settings-dialog .background-options button:nth-child(4)::before {
+  background: #1c2219;
+  border-color: rgb(243 238 226 / 34%);
+}
+
+/* Settings: Line guide clear pill toggle */
+.settings-dialog .line-guide-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 14px 6px 10px;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 560;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.settings-dialog .line-guide-button:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.settings-dialog .line-guide-button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.line-guide-track {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--line-strong);
+  transition: background-color 160ms var(--reader-ease, ease-out);
+  flex: none;
+}
+
+.line-guide-track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--page);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 22%);
+  transition: transform 160ms var(--reader-ease, ease-out);
+}
+
+.settings-dialog .line-guide-button[aria-pressed='true'] .line-guide-track {
+  background: var(--accent);
+}
+
+.settings-dialog .line-guide-button[aria-pressed='true'] .line-guide-track::after {
+  transform: translateX(14px);
+}
+
+/* Segmented controls (Writing hand / Verses in view) */
+.segmented-control.hand-choice,
+.segmented-control.verse-choice {
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+  padding: 3px;
+  background: transparent;
+}
+
+.hand-choice::before,
+.verse-choice::before {
+  border-radius: 7px;
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  box-shadow: none;
+}
+
+/* Clean disclosure summaries (Keyboard shortcuts, Import, Specific verse) */
+.settings-dialog details.dialog-note,
+.settings-dialog details.personal-import,
+.settings-dialog details.specific-passage {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+  margin: 0;
+  background: transparent;
+}
+
+.settings-dialog details.dialog-note {
+  margin-bottom: 18px;
+}
+
+.settings-dialog details > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 2px;
+  color: var(--ink);
+  font-size: 15.5px;
+  font-weight: 560;
+  cursor: pointer;
+}
+
+.settings-dialog details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.settings-dialog details > summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform 180ms var(--reader-ease, ease-out), border-color 140ms ease;
+  margin-right: 4px;
+}
+
+.settings-dialog details[open] > summary::after {
+  transform: rotate(225deg);
+  border-color: var(--accent);
+}
+
+.settings-dialog details > summary:hover {
+  color: var(--accent);
+}
+
+.settings-dialog details.dialog-note > p {
+  padding: 2px 0 8px;
+  color: var(--muted);
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+.settings-dialog .primary-button {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 10px;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  color: var(--page);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 120ms ease;
+}
+
+.settings-dialog .primary-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 88%, var(--ink));
+}
+
+.settings-dialog .restore-hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  margin: 8px 0 12px;
+  border-radius: 8px;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.settings-dialog:not(.navigator-dialog) > .restore-hint {
+  width: 100%;
+}
+
+.settings-dialog .restore-hint:hover {
+  background: var(--accent-soft);
+}
+
+.navigator-dialog .discovery-alternative .random-verse,
+.navigator-dialog .discovery-alternative .return-place {
+  margin: 4px 0 4px -10px;
+  padding: 6px 10px;
+  justify-content: flex-start;
+}
+
+.settings-dialog .copyright-note {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.settings-dialog .copyright-note a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+
+/* Welcome dialog tactile refinement */
+.welcome-desk {
+  width: 224px;
+  height: 108px;
+  margin: 22px auto 26px;
+}
+
+.desk-page {
+  width: 118px;
+  height: 108px;
+  border-radius: 6px;
+  border: 1px solid var(--line-strong);
+  background: var(--page-elevated);
+  box-shadow: 0 8px 22px rgb(34 29 20 / 8%);
+}
+
+:root[data-theme='night'] .desk-page {
+  box-shadow: 0 8px 22px rgb(0 0 0 / 30%);
+}
+
+.desk-control {
+  width: 70px;
+  padding: 12px 0;
+  border-radius: 0 999px 999px 0;
+  border: 1px solid var(--nav-rule-strong);
+  border-left: 0;
+  background: var(--page-elevated);
+  box-shadow: 0 6px 16px rgb(34 29 20 / 10%);
+  color: var(--ink);
+  font-weight: 620;
+}
+
+.welcome-desk[data-hand='left'] .desk-control {
+  border-left: 1px solid var(--nav-rule-strong);
+  border-right: 0;
+  border-radius: 999px 0 0 999px;
+}
+
+/* Mobile dialog spacing polish */
+@media (max-width: 600px) {
+  .app-shell .settings-dialog {
+    padding: calc(16px + env(safe-area-inset-top, 0px)) 20px calc(28px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .navigator-dialog .continue-place {
+    margin: 0 0 16px;
+    width: 100%;
+    padding: 14px 2px;
+    border-radius: 0;
+  }
+
+  .navigator-dialog .starting-points > div {
+    gap: 0;
+  }
+
+  .navigator-dialog .starting-points button {
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    padding: 14px 4px;
+  }
+
+  .settings-dialog .font-control {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .settings-dialog .font-control button {
+    flex: 1;
+  }
+
+  .settings-dialog .line-guide-button {
+    width: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line-guide-track,
+  .line-guide-track::after,
+  .settings-dialog details > summary::after,
+  .app-shell .writing-tools .reference-picker,
+  .app-shell .writing-tools .reference-picker svg {
+    transition: none !important;
+  }
+}

@@ -13,6 +13,7 @@ import './typography-controls.css'
 import './simplify.css'
 import './navigation.css'
 import './reader-scene.css'
+import './final-polish.css'
 import { BookChapters } from './interactions'
 import { usePanelMotion } from './panel-motion'
 import { importInfo, readImport, storeImport } from './local-bible'
@@ -581,7 +582,7 @@ function App() {
             <span>Back</span>
           </button>
           <button ref={nextButtonRef} type="button" className="rail-button next-button" onClick={() => move(1)} disabled={atEnd} aria-label={versesPerView === 2 ? 'Next verses' : 'Next verse'}>
-            <span>{focusWriting ? (versesPerView === 2 ? 'Next verses' : 'Next verse') : 'Next'}</span>
+            <span>{versesPerView === 2 ? 'Next verses' : 'Next verse'}</span>
             <ArrowDownIcon />
           </button>
         </div>
@@ -807,9 +808,9 @@ function App() {
                   <p>Make the text comfortable at arm’s length.</p>
                 </div>
                 <div className="font-control" role="group" aria-label="Scripture size">
-                  <button type="button" onClick={() => setFontSize(Math.max(26, fontSize - 2))} aria-label="Decrease Scripture size">A</button>
+                  <button type="button" disabled={fontSize <= 26} onClick={() => setFontSize(Math.max(26, fontSize - 2))} aria-label="Decrease Scripture size">A<span className="size-sign" aria-hidden="true">−</span></button>
                   <strong>{fontSize}</strong>
-                  <button type="button" onClick={() => setFontSize(Math.min(52, fontSize + 2))} aria-label="Increase Scripture size">A</button>
+                  <button type="button" disabled={fontSize >= 52} onClick={() => setFontSize(Math.min(52, fontSize + 2))} aria-label="Increase Scripture size">A<span className="size-sign" aria-hidden="true">+</span></button>
                 </div>
               </div>
 
@@ -823,7 +824,7 @@ function App() {
                 </div>
               </div>
 
-              <div className="settings-group"><div className="setting-copy"><h2>Line guide</h2><p>Mark the line you are copying.</p></div><button className="line-guide-button" type="button" aria-pressed={lineGuide} onClick={() => { setLineGuide(!lineGuide); setGuideTop(null) }}>Line guide</button></div>
+              <div className="settings-group"><div className="setting-copy"><h2>Line guide</h2><p>Mark the line you are copying.</p></div><button className="line-guide-button" type="button" aria-label="Line guide" aria-pressed={lineGuide} onClick={() => { setLineGuide(!lineGuide); setGuideTop(null) }}><span className="line-guide-track" aria-hidden="true" /><span>{lineGuide ? 'On' : 'Off'}</span></button></div>
               <div className="settings-group"><div className="setting-copy"><h2>Verses in view</h2><p>Next advances past the displayed verses.</p></div><div className="segmented-control verse-choice" data-selection={versesPerView - 1} role="group" aria-label="Verses in view"><button type="button" className={versesPerView === 1 ? 'selected' : ''} aria-pressed={versesPerView === 1} onClick={() => setVersesPerView(1)}>One</button><button type="button" className={versesPerView === 2 ? 'selected' : ''} aria-pressed={versesPerView === 2} onClick={() => setVersesPerView(2)}>Two</button></div></div>
               <details className="dialog-note">
                 <summary>Keyboard shortcuts</summary>
