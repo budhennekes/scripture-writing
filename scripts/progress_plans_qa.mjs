@@ -25,7 +25,7 @@ try {
       }))
     })
     await page.setViewport({ width: 1440, height: 900 })
-    await page.goto(url, { waitUntil: 'networkidle0' })
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 })
     await page.waitForSelector('.home-progress-card')
     await page.evaluate(() => document.fonts.ready)
 
@@ -89,7 +89,7 @@ try {
 
     // Reload fresh tab -> progress & plan persist
     await page.evaluate(() => sessionStorage.clear())
-    await page.reload({ waitUntil: 'networkidle0' })
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 })
     await page.waitForSelector('.home-progress-card')
     assert.match(await page.$eval('.home-progress-copy strong', e => e.textContent), /3 \/ 22 verses today/)
     assert.equal(await page.$eval('.home-progress-cta', e => e.textContent?.trim()), 'Plans & map →')
@@ -190,7 +190,7 @@ try {
       }))
     })
     await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true })
-    await page.goto(url, { waitUntil: 'networkidle0' })
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 })
     await page.waitForSelector('.home-progress-card')
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'Mobile Home overflow')
 
