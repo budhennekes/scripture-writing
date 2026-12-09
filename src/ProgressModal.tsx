@@ -11,8 +11,9 @@ import {
   isChapterComplete,
   parseVerseRanges,
 } from './progress'
+import { type ResolvedTopicPath, type TopicId } from './topics'
 
-type ProgressTab = 'journey' | 'plans' | 'map'
+export type ProgressTab = 'journey' | 'topics' | 'plans' | 'map'
 type MapFilter = 'all' | 'ot' | 'nt'
 
 const NT_SET = new Set<string>(NT_BOOK_IDS)
@@ -23,12 +24,16 @@ type ProgressModalProps = {
   bible: ProgressBible
   progress: ProgressState
   summary: BibleProgressSummary
+  topics: ResolvedTopicPath[]
+  activeTopic: ResolvedTopicPath | null
   homePosition: ProgressPosition
   homeReference: string
   initialTab: ProgressTab
   onClose: () => void
   onSelectPlan: (planId: PlanId) => void
   onSetCustomGoal: (goal: number) => void
+  onSelectTopic: (topicId: TopicId | null) => void
+  onStartTopicStop: (topicId: TopicId, position: ProgressPosition) => void
   onJumpTo: (position: ProgressPosition) => void
   onToggleChapter: (bookIndex: number, chapterIndex: number) => void
   onToggleBook: (bookIndex: number, markWritten: boolean) => void
@@ -46,12 +51,16 @@ export function ProgressModal({
   bible,
   progress,
   summary,
+  topics,
+  activeTopic,
   homePosition,
   homeReference,
   initialTab,
   onClose,
   onSelectPlan,
   onSetCustomGoal,
+  onSelectTopic,
+  onStartTopicStop,
   onJumpTo,
   onToggleChapter,
   onToggleBook,
@@ -60,6 +69,7 @@ export function ProgressModal({
   const [tab, setTab] = useState<ProgressTab>(initialTab)
   const [mapFilter, setMapFilter] = useState<MapFilter>('all')
   const [selectedBookIndex, setSelectedBookIndex] = useState<number | null>(null)
+  const [expandedTopicId, setExpandedTopicId] = useState<TopicId | null>(progress.activeTopicId)
 
   const activePlanNext = useMemo(
     () => findNextUnwrittenPosition(bible, progress.written, summary.activePlan.definition.bookIds),
@@ -93,12 +103,13 @@ export function ProgressModal({
 
   const selectedBook = selectedBookIndex !== null ? bible.books[selectedBookIndex] : null
   const selectedBookProgress = selectedBookIndex !== null ? summary.books[selectedBookIndex] : null
+  const expandedTopic = expandedTopicId ? topics.find(t => t.def.id === expandedTopicId) ?? null : null
 
   const ringRadius = 26
   const ringCircumference = 2 * Math.PI * ringRadius
   const ringOffset = ringCircumference * (1 - summary.todayPercent / 100)
 
-  const tabIndex = tab === 'journey' ? 0 : tab === 'plans' ? 1 : 2
+  const tabIndex = tab === 'journey' ? 0 : tab === 'topics' ? 1 : tab === 'plans' ? 2 : 3
 
   return (
     <section
@@ -115,8 +126,9 @@ export function ProgressModal({
         <button type="button" className="close-button" onClick={onClose} aria-label="Close progress and plans">×</button>
       </div>
 
-      <div className="progress-tabs" data-selection={tabIndex} role="tablist" aria-label="Progress sections">
+      <div className="progress-tabs four-tabs" data-selection={tabIndex} role="tablist" aria-label="Progress sections">
         <button type="button" role="tab" aria-selected={tab === 'journey'} className={tab === 'journey' ? 'selected' : ''} onClick={() => setTab('journey')}>Journey</button>
+        <button type="button" role="tab" aria-selected={tab === 'topics'} className={tab === 'topics' ? 'selected' : ''} onClick={() => setTab('topics')}>Topics</button>
         <button type="button" role="tab" aria-selected={tab === 'plans'} className={tab === 'plans' ? 'selected' : ''} onClick={() => setTab('plans')}>Plans</button>
         <button type="button" role="tab" aria-selected={tab === 'map'} className={tab === 'map' ? 'selected' : ''} onClick={() => setTab('map')}>Book map</button>
       </div>
@@ -149,22 +161,41 @@ export function ProgressModal({
                       : `${summary.todayCount} of ${summary.dailyGoal} verses today`
                     : `${summary.todayCount} ${summary.todayCount === 1 ? 'verse' : 'verses'} written today`}
                 </p>
-                <h2>{summary.activePlan.definition.name}</h2>
+                <h2>{activeTopic ? `${activeTopic.def.title} · Mini-lesson` : summary.activePlan.definition.name}</h2>
                 <p className="progress-hero-sub">
-                  {summary.activePlan.writtenVerses.toLocaleString()} of {summary.activePlan.totalVerses.toLocaleString()} verses ({formatPercent(summary.activePlan.percent)})
-                  {summary.activePlan.estimatedFinish && summary.activePlan.remainingVerses > 0 ? ` · Est. ${summary.activePlan.estimatedFinish}` : ''}
+                  {activeTopic
+                    ? `${activeTopic.completedStops} of ${activeTopic.totalStops} lessons (${formatPercent(activeTopic.percent)}) · ${activeTopic.writtenVerses} of ${activeTopic.totalVerses} verses`
+                    : `${summary.activePlan.writtenVerses.toLocaleString()} of ${summary.activePlan.totalVerses.toLocaleString()} verses (${formatPercent(summary.activePlan.percent)})${summary.activePlan.estimatedFinish && summary.activePlan.remainingVerses > 0 ? ` · Est. ${summary.activePlan.estimatedFinish}` : ''}`}
                 </p>
               </div>
             </div>
             <div className="progress-hero-bar" aria-hidden="true">
-              <span style={{ width: `${Math.max(summary.activePlan.percent, summary.activePlan.writtenVerses > 0 ? 1.5 : 0)}%` }} />
+              <span
+                style={{
+                  width: `${
+                    activeTopic
+                      ? Math.max(activeTopic.percent, activeTopic.writtenVerses > 0 ? 1.5 : 0)
+                      : Math.max(summary.activePlan.percent, summary.activePlan.writtenVerses > 0 ? 1.5 : 0)
+                  }%`,
+                }}
+              />
             </div>
             <div className="progress-hero-actions">
-              <button type="button" className="primary-button" onClick={() => onJumpTo(homePosition)}>
-                Continue at {homeReference}
-              </button>
-              <button type="button" className="progress-ghost-btn" onClick={() => setTab('plans')}>
-                {progress.planChosen ? 'Change plan' : 'Choose a plan'}
+              {activeTopic && activeTopic.nextStop?.startPosition ? (
+                <button
+                  type="button"
+                  className="primary-button"
+                  onClick={() => onStartTopicStop(activeTopic.def.id, activeTopic.nextStop!.startPosition!)}
+                >
+                  {activeTopic.completed ? `Revisit ${activeTopic.def.shortTitle}` : `Write ${activeTopic.nextStop.reference}`}
+                </button>
+              ) : (
+                <button type="button" className="primary-button" onClick={() => onJumpTo(homePosition)}>
+                  Continue at {homeReference}
+                </button>
+              )}
+              <button type="button" className="progress-ghost-btn" onClick={() => setTab(activeTopic ? 'topics' : 'plans')}>
+                {activeTopic ? 'All topics' : progress.planChosen ? 'Change plan' : 'Choose a plan'}
               </button>
             </div>
           </div>
@@ -216,14 +247,106 @@ export function ProgressModal({
         </div>
       )}
 
+      {tab === 'topics' && (
+        <div className="progress-panel-body" role="tabpanel" aria-label="Topic mini-lessons">
+          <p className="plans-intro">
+            Short guided mini-lessons on a single theme — ideal if you want to sit with one subject rather than a full-Bible schedule. Every verse you copy still counts toward your whole Bible.
+          </p>
+
+          {expandedTopic && (
+            <section className="topic-detail" aria-label={`${expandedTopic.def.title} lessons`}>
+              <div className="topic-detail-head">
+                <div>
+                  <h3>{expandedTopic.def.title}</h3>
+                  <p>{expandedTopic.def.description}</p>
+                </div>
+                <div className="topic-detail-controls">
+                  <button
+                    type="button"
+                    className={`topic-follow-btn${progress.activeTopicId === expandedTopic.def.id ? ' active' : ''}`}
+                    aria-pressed={progress.activeTopicId === expandedTopic.def.id}
+                    onClick={() => onSelectTopic(progress.activeTopicId === expandedTopic.def.id ? null : expandedTopic.def.id)}
+                  >
+                    {progress.activeTopicId === expandedTopic.def.id ? '✓ On Home' : 'Follow on Home'}
+                  </button>
+                  <button type="button" className="book-inspector-close" onClick={() => setExpandedTopicId(null)} aria-label={`Close ${expandedTopic.def.title} lessons`}>Done</button>
+                </div>
+              </div>
+
+              <div className="topic-stops-list">
+                {expandedTopic.stops.map(stop => (
+                  <div key={stop.def.id} className={`topic-stop${stop.completed ? ' done' : ''}`}>
+                    <span className="topic-stop-num" aria-hidden="true">
+                      {stop.completed ? '✓' : stop.index + 1}
+                    </span>
+                    <div className="topic-stop-copy">
+                      <div className="topic-stop-title-row">
+                        <strong>{stop.def.title}</strong>
+                        <span className="topic-stop-ref">{stop.reference}</span>
+                      </div>
+                      <p>{stop.def.reflection}</p>
+                    </div>
+                    {stop.startPosition && (
+                      <button
+                        type="button"
+                        className="topic-stop-write"
+                        onClick={() => onStartTopicStop(expandedTopic.def.id, stop.startPosition!)}
+                      >
+                        {stop.completed ? 'Revisit' : 'Write →'}
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <div className="topics-grid">
+            {topics.map(topic => {
+              const isExpanded = expandedTopicId === topic.def.id
+              const isFollowing = progress.activeTopicId === topic.def.id
+              return (
+                <button
+                  key={topic.def.id}
+                  type="button"
+                  className={`topic-card${isExpanded ? ' expanded' : ''}${isFollowing ? ' following' : ''}${topic.completed ? ' complete' : ''}`}
+                  aria-expanded={isExpanded}
+                  onClick={() => setExpandedTopicId(isExpanded ? null : topic.def.id)}
+                >
+                  <div className="topic-card-top">
+                    <strong>{topic.def.title}</strong>
+                    <span className="topic-count">
+                      {topic.completed ? '✓ Done' : `${topic.completedStops}/${topic.totalStops}`}
+                    </span>
+                  </div>
+                  <p className="topic-card-tagline">{topic.def.tagline}</p>
+                  <div className="topic-card-foot">
+                    <span>{topic.totalStops} lessons · {topic.totalVerses} verses</span>
+                    {isFollowing && <span className="topic-following-badge">On Home</span>}
+                  </div>
+                  <span className="topic-card-bar" aria-hidden="true">
+                    <span style={{ width: `${Math.max(topic.percent, topic.writtenVerses > 0 ? 4 : 0)}%` }} />
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
       {tab === 'plans' && (
         <div className="progress-panel-body" role="tabpanel" aria-label="Writing plans">
-          <p className="plans-intro">
-            Pick a pace that fits your life. Switching plans keeps every verse you’ve already written.
-          </p>
+          <div className="plans-intro-row">
+            <p className="plans-intro">
+              Pick a pace that fits your life. Switching plans keeps every verse you’ve already written.
+            </p>
+            <button type="button" className="plans-topics-nudge" onClick={() => setTab('topics')}>
+              Prefer a short topic study (Forgiveness, Peace, Courage…)? <span>Browse topics →</span>
+            </button>
+          </div>
           <div className="plans-list">
             {summary.allPlans.map(plan => {
-              const selected = progress.planId === plan.definition.id && (progress.planChosen || plan.definition.id !== 'open')
+              const selected = !progress.activeTopicId && progress.planId === plan.definition.id && (progress.planChosen || plan.definition.id !== 'open')
               const isOpen = plan.definition.id === 'open'
               const nextInPlan = findNextUnwrittenPosition(bible, progress.written, plan.definition.bookIds)
               return (
@@ -257,7 +380,7 @@ export function ProgressModal({
                     )}
                   </button>
 
-                  {isOpen && progress.planId === 'open' && (
+                  {isOpen && progress.planId === 'open' && !progress.activeTopicId && (
                     <div className="custom-goal-picker">
                       <span className="custom-goal-label">Daily target</span>
                       <div className="custom-goal-pills" role="group" aria-label="Custom daily verse target">
@@ -288,7 +411,7 @@ export function ProgressModal({
               )
             })}
           </div>
-          {progress.planChosen && (
+          {progress.planChosen && !progress.activeTopicId && (
             <button type="button" className="primary-button plans-done-btn" onClick={() => onJumpTo(activePlanNext)}>
               Continue writing · {getRef(bible, activePlanNext)}
             </button>

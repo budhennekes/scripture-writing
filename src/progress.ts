@@ -1,3 +1,5 @@
+import { type TopicId, isTopicId } from './topics'
+
 export type ProgressVerse = { number: number; text: string }
 export type ProgressChapter = { number: number; verses: ProgressVerse[] }
 export type ProgressBook = { id: string; name: string; chapters: ProgressChapter[] }
@@ -24,6 +26,8 @@ export type ProgressState = {
   planChosen: boolean
   /** Daily verse goal when planId === 'open' (0 = no daily target) */
   customDailyGoal: number
+  /** Active topic mini-lesson being followed, if any */
+  activeTopicId: TopicId | null
 }
 
 export type WritingPlanDefinition = {
@@ -182,6 +186,7 @@ export function defaultProgressState(): ProgressState {
     planId: 'open',
     planChosen: false,
     customDailyGoal: DEFAULT_CUSTOM_GOAL,
+    activeTopicId: null,
   }
 }
 
@@ -219,7 +224,9 @@ export function sanitizeProgressState(raw: unknown): ProgressState {
     ? Math.max(0, Math.min(200, Math.round(obj.customDailyGoal)))
     : DEFAULT_CUSTOM_GOAL
 
-  return { written, dailyLog, planId, planChosen, customDailyGoal }
+  const activeTopicId = isTopicId(obj.activeTopicId) ? obj.activeTopicId : null
+
+  return { written, dailyLog, planId, planChosen, customDailyGoal, activeTopicId }
 }
 
 export function loadProgressState(): ProgressState {

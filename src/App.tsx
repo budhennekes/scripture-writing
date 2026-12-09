@@ -17,7 +17,7 @@ import './final-polish.css'
 import { BookChapters } from './interactions'
 import { usePanelMotion } from './panel-motion'
 import { importInfo, readImport, storeImport } from './local-bible'
-import { ProgressModal } from './ProgressModal'
+import { ProgressModal, type ProgressTab } from './ProgressModal'
 import {
   type PlanId,
   type ProgressState,
@@ -31,6 +31,12 @@ import {
   setBookWritten,
   setChapterWritten,
 } from './progress'
+import {
+  type ResolvedTopicStop,
+  type TopicId,
+  findActiveTopicStopAtPosition,
+  resolveTopicPaths,
+} from './topics'
 
 type Verse = { number: number; text: string }
 type Chapter = { number: number; verses: Verse[] }
@@ -309,8 +315,13 @@ function App() {
   const [view, setView] = useState<ViewMode>(initialViewMode)
   const homePrimaryRef = useRef<HTMLButtonElement>(null)
   const [progress, setProgress] = useState<ProgressState>(() => loadProgressState())
-  const [progressInitialTab, setProgressInitialTab] = useState<'journey' | 'plans' | 'map'>('journey')
+  const [progressInitialTab, setProgressInitialTab] = useState<ProgressTab>('journey')
   const [goalJustMet, setGoalJustMet] = useState(false)
+  const [lessonCompletePrompt, setLessonCompletePrompt] = useState<{
+    topicTitle: string
+    stopNumber: number
+    nextStop: ResolvedTopicStop | null
+  } | null>(null)
   const positionRef = useRef<Position>(position)
   const [savedPlaces, setSavedPlaces] = useState<SavedPlace[]>(saved.savedPlaces ?? [])
   const { panel, shownPanel, setPanel } = usePanelMotion()
@@ -375,6 +386,7 @@ function App() {
 
   useEffect(() => { if (!bookmarkMessage) return; const timer = window.setTimeout(() => setBookmarkMessage(false), 1600); return () => clearTimeout(timer) }, [bookmarkMessage])
   useEffect(() => { if (!goalJustMet) return; const timer = window.setTimeout(() => setGoalJustMet(false), 4500); return () => clearTimeout(timer) }, [goalJustMet])
+  useEffect(() => { if (!lessonCompletePrompt) return; const timer = window.setTimeout(() => setLessonCompletePrompt(null), 14000); return () => clearTimeout(timer) }, [lessonCompletePrompt])
   useEffect(() => { saveProgressState(progress) }, [progress])
   useLayoutEffect(() => { positionRef.current = position }, [position])
   useEffect(() => { setGuideTop(null) }, [position, fontSize, translation])
@@ -403,6 +415,7 @@ function App() {
     setFocusWriting(false)
     if (writingFullscreen.current && document.fullscreenElement) void document.exitFullscreen().catch(() => {})
     writingFullscreen.current = false
+    setLessonCompletePrompt(null)
     setPanel(null)
     setView('home')
   }, [setPanel])
@@ -443,10 +456,20 @@ function App() {
     [bible, progress],
   )
 
-  const openProgress = useCallback((tab?: 'journey' | 'plans' | 'map') => {
-    setProgressInitialTab(tab ?? (progress.planChosen ? 'journey' : 'plans'))
+  const resolvedTopics = useMemo(
+    () => (bible ? resolveTopicPaths(bible, translation, progress.written) : []),
+    [bible, translation, progress.written],
+  )
+
+  const activeTopic = useMemo(
+    () => (progress.activeTopicId ? resolvedTopics.find(t => t.def.id === progress.activeTopicId) ?? null : null),
+    [progress.activeTopicId, resolvedTopics],
+  )
+
+  const openProgress = useCallback((tab?: ProgressTab) => {
+    setProgressInitialTab(tab ?? (progress.activeTopicId ? 'topics' : progress.planChosen ? 'journey' : 'plans'))
     setPanel('progress')
-  }, [progress.planChosen, setPanel])
+  }, [progress.activeTopicId, progress.planChosen, setPanel])
 
   const move = useCallback(
     (direction: 1 | -1) => {
@@ -462,6 +485,18 @@ function App() {
             chapter: curChapter.number,
             verse: v.number,
           }))
+          if (activeTopic) {
+            const finishedStop = activeTopic.stops.find(
+              s => s.bookId === curBook.id && s.chapter === curChapter.number && versesFinished.some(v => v.verse === s.endVerse),
+            )
+            if (finishedStop) {
+              setLessonCompletePrompt({
+                topicTitle: activeTopic.def.shortTitle,
+                stopNumber: finishedStop.index + 1,
+                nextStop: activeTopic.stops[finishedStop.index + 1] ?? null,
+              })
+            }
+          }
           const dailyGoal = progressSummary?.dailyGoal ?? 0
           setProgress(prev => {
             const { next, newlyAdded } = recordWrittenVerses(prev, versesFinished)
@@ -508,7 +543,7 @@ function App() {
         return next
       })
     },
-    [bible, ensureWakeLock, versesPerView, randomReturn, progressSummary],
+    [bible, ensureWakeLock, versesPerView, randomReturn, progressSummary, activeTopic],
   )
 
   const openNavigator = useCallback(() => {
@@ -684,6 +719,7 @@ function App() {
   const goTo = (nextPosition: Position) => {
     try { sessionStorage.setItem('scripture-scribe-view', 'writing') } catch { /* Ignore storage restrictions. */ }
     setRandomReturn(null)
+    setLessonCompletePrompt(null)
     positionRef.current = nextPosition
     setPosition(nextPosition)
     setDraftPosition(nextPosition)
@@ -701,6 +737,7 @@ function App() {
     const next = choices[Math.floor(Math.random() * choices.length)]
     if (!next) return
     try { sessionStorage.setItem('scripture-scribe-view', 'writing') } catch { /* Ignore storage restrictions. */ }
+    setLessonCompletePrompt(null)
     setRandomReturn(randomReturn ?? position)
     positionRef.current = next
     setPosition(next)
@@ -710,11 +747,20 @@ function App() {
   }
 
   const handleSelectPlan = (planId: PlanId) => {
-    setProgress(prev => ({ ...prev, planId, planChosen: true }))
+    setProgress(prev => ({ ...prev, planId, planChosen: true, activeTopicId: null }))
   }
 
   const handleSetCustomGoal = (customDailyGoal: number) => {
-    setProgress(prev => ({ ...prev, planId: 'open', planChosen: true, customDailyGoal }))
+    setProgress(prev => ({ ...prev, planId: 'open', planChosen: true, customDailyGoal, activeTopicId: null }))
+  }
+
+  const handleSelectTopic = (topicId: TopicId | null) => {
+    setProgress(prev => ({ ...prev, activeTopicId: topicId }))
+  }
+
+  const handleStartTopicStop = (topicId: TopicId, nextPosition: Position) => {
+    setProgress(prev => ({ ...prev, activeTopicId: topicId }))
+    goTo(nextPosition)
   }
 
   const handleToggleChapter = (bookIndex: number, chapterIndex: number) => {
@@ -752,6 +798,7 @@ function App() {
   const homeBook = bible.books[homePosition.book]
   const homeChapter = homeBook.chapters[homePosition.chapter]
   const homeVerse = homeChapter.verses[homePosition.verse]
+  const activeTopicStop = findActiveTopicStopAtPosition(activeTopic, bible, position)
   const isHome = view === 'home'
 
   return (
@@ -775,7 +822,7 @@ function App() {
           <div className="home-center">
             <p className="home-kicker">Your place · {translationShort}</p>
             <h1 className="home-reference">{getReference(bible, homePosition)}</h1>
-            <p className="home-preview">“{homeVerse.text}”</p>
+            <p className="home-preview">“{homeVerse.text.replace(/^[“"]+|[”"]+$/g, '')}”</p>
             <div className="home-primary-row">
               <button ref={homePrimaryRef} type="button" className="home-continue-button" onClick={openWriting}>
                 <span>{getReference(bible, homePosition) === 'Genesis 1:1' ? 'Start writing' : 'Continue writing'}</span>
@@ -799,15 +846,28 @@ function App() {
                   ? `Today’s portion complete · ${progressSummary.todayCount}`
                   : `${progressSummary.todayCount} / ${progressSummary.dailyGoal} verses today`
                 : `${progressSummary.todayCount} ${progressSummary.todayCount === 1 ? 'verse' : 'verses'} today`
-              const planSubtitle = progress.planChosen
-                ? `${activePlan.definition.shortName}${activePlan.estimatedFinish && activePlan.remainingVerses > 0 ? ` · Est. ${activePlan.estimatedFinish}` : ''}`
-                : 'At your own pace · 1-yr & 3-yr plans available'
+              const planSubtitle = activeTopic
+                ? `${activeTopic.def.title} · ${activeTopic.completedStops} of ${activeTopic.totalStops} lessons`
+                : progress.planChosen
+                  ? `${activePlan.definition.shortName}${activePlan.estimatedFinish && activePlan.remainingVerses > 0 ? ` · Est. ${activePlan.estimatedFinish}` : ''}`
+                  : '1-yr plans or short topic mini-lessons'
+              const barPercent = activeTopic
+                ? Math.max(activeTopic.percent, activeTopic.writtenVerses > 0 ? 1.5 : 0)
+                : Math.max(activePlan.percent, activePlan.writtenVerses > 0 ? 1.5 : 0)
+              const journeyMeta = activeTopic
+                ? `${activeTopic.completedStops} of ${activeTopic.totalStops} lessons · ${formatPercent(activeTopic.percent)}`
+                : `${activePlan.writtenVerses.toLocaleString()} of ${activePlan.totalVerses.toLocaleString()} verses · ${formatPercent(activePlan.percent)}`
+              const cardCta = activeTopic
+                ? 'Topics & plans →'
+                : progress.planChosen
+                  ? 'Plans & map →'
+                  : 'Plans & topics →'
               return (
                 <button
                   type="button"
                   className="home-progress-card"
                   onClick={() => openProgress()}
-                  aria-label="Open writing progress, plans, and book map"
+                  aria-label="Open writing progress, plans, and topic mini-lessons"
                 >
                   <div className="home-progress-top">
                     <div className="home-progress-today">
@@ -846,11 +906,11 @@ function App() {
                   </div>
                   <div className="home-progress-journey">
                     <span className="home-progress-bar" aria-hidden="true">
-                      <span style={{ width: `${Math.max(activePlan.percent, activePlan.writtenVerses > 0 ? 1.5 : 0)}%` }} />
+                      <span style={{ width: `${barPercent}%` }} />
                     </span>
                     <span className="home-progress-meta">
-                      <span>{activePlan.writtenVerses.toLocaleString()} of {activePlan.totalVerses.toLocaleString()} verses · {formatPercent(activePlan.percent)}</span>
-                      <span className="home-progress-cta">{progress.planChosen ? 'Plans & map →' : 'Choose a plan →'}</span>
+                      <span>{journeyMeta}</span>
+                      <span className="home-progress-cta">{cardCta}</span>
                     </span>
                   </div>
                 </button>
@@ -912,6 +972,12 @@ function App() {
               <span className="folio-dot" />
               <span className="folio-chapter">Chapter {chapter.number}</span>
             </header>
+            {activeTopic && activeTopicStop && (
+              <p className="topic-lesson-note">
+                <span>{activeTopic.def.shortTitle} · {activeTopicStop.index + 1}/{activeTopic.totalStops}</span>
+                <em>{activeTopicStop.def.reflection}</em>
+              </p>
+            )}
 
             {visibleVerses.map((verse) => {
               const isActive = verse.number === currentVerse.number
@@ -950,10 +1016,30 @@ function App() {
             <p>{book.name} {chapter.number} · Verse {currentVerse.number} of {lastVerseNumber}</p>
           </div>
           {progressSummary && (
+            lessonCompletePrompt ? (
+              <button
+                type="button"
+                className="writing-today-pill goal-met just-met"
+                onClick={() => {
+                  const next = lessonCompletePrompt.nextStop
+                  setLessonCompletePrompt(null)
+                  if (next?.startPosition) goTo(next.startPosition)
+                  else openProgress('topics')
+                }}
+                aria-label={lessonCompletePrompt.nextStop ? `Continue to next lesson: ${lessonCompletePrompt.nextStop.reference}` : `View completed ${lessonCompletePrompt.topicTitle} lessons`}
+              >
+                <span className="today-dot" aria-hidden="true" />
+                <span>
+                  {lessonCompletePrompt.nextStop
+                    ? `✓ Lesson ${lessonCompletePrompt.stopNumber} done · Next: ${lessonCompletePrompt.nextStop.reference} →`
+                    : `✓ ${lessonCompletePrompt.topicTitle} complete · View topics →`}
+                </span>
+              </button>
+            ) : (
             <button
               type="button"
               className={`writing-today-pill${progressSummary.todayGoalMet && progressSummary.dailyGoal > 0 ? ' goal-met' : ''}${goalJustMet ? ' just-met' : ''}`}
-              onClick={() => openProgress('journey')}
+              onClick={() => openProgress(activeTopic ? 'topics' : 'journey')}
               aria-label="View writing progress and plans"
             >
               <span className="today-dot" aria-hidden="true" />
@@ -965,6 +1051,7 @@ function App() {
                     : `${progressSummary.todayCount} today`}
               </span>
             </button>
+            )
           )}
           <p className="keyboard-hint">Space or arrow key to continue</p>
           <p className="saved-status" role={saveError ? 'alert' : undefined}><span aria-hidden="true" />{saveError ? 'Not saved — device storage unavailable' : 'Place saved on this device'}</p>
@@ -1031,6 +1118,9 @@ function App() {
               <section className="starting-points" aria-labelledby="starting-title">
                 <h2 id="starting-title">Not sure where to begin?</h2>
                 <div>{[{ ref: translation === 'DRA' ? 'Psalms 22:1' : 'Psalms 23:1', label: translation === 'DRA' ? 'Psalm 22' : 'Psalm 23', note: 'Trust and care' }, { ref: 'John 1:1', label: 'John 1', note: 'An introduction to Jesus' }, { ref: 'Matthew 5:1', label: 'Matthew 5', note: 'The Sermon on the Mount' }].filter(item => resolveReference(item.ref, bible)).map(item => <button type="button" key={item.ref} onClick={() => { const target = resolveReference(item.ref, bible); if (target) goTo(target) }}><strong>{item.label}</strong><span>{item.note}</span></button>)}</div>
+                <button type="button" className="navigator-topics-link" onClick={() => openProgress('topics')}>
+                  Or write by topic · Forgiveness, Peace, Courage, Gratitude… <span>Explore →</span>
+                </button>
               </section>
               <div className="discovery-alternative">
               <button type="button" className="restore-hint random-verse" onClick={randomVerse}>Write a random verse</button>
@@ -1122,12 +1212,16 @@ function App() {
               bible={bible}
               progress={progress}
               summary={progressSummary}
+              topics={resolvedTopics}
+              activeTopic={activeTopic}
               homePosition={homePosition}
               homeReference={getReference(bible, homePosition)}
               initialTab={progressInitialTab}
               onClose={() => setPanel(null)}
               onSelectPlan={handleSelectPlan}
               onSetCustomGoal={handleSetCustomGoal}
+              onSelectTopic={handleSelectTopic}
+              onStartTopicStop={handleStartTopicStop}
               onJumpTo={goTo}
               onToggleChapter={handleToggleChapter}
               onToggleBook={handleToggleBook}

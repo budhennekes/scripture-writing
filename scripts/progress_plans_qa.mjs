@@ -43,7 +43,7 @@ try {
     assert.equal(homeMetrics.overflowX, false, 'Home horizontal overflow')
     assert.equal(homeMetrics.cardVisible, true, 'Home progress card missing')
     assert.equal(homeMetrics.cardAboveFooter, true, 'Home progress card collides with footer')
-    assert.equal(homeMetrics.ctaText, 'Choose a plan →')
+    assert.equal(homeMetrics.ctaText, 'Plans & topics →')
 
     // Click card -> opens directly to Plans tab when no plan chosen yet
     await page.click('.home-progress-card')
@@ -130,6 +130,48 @@ try {
     assert.match(await page.$eval('.home-progress-copy strong', e => e.textContent), /3 \/ 86 verses today/)
     assert.match(await page.$eval('.home-progress-meta', e => e.textContent), /25 of 31,098 verses/)
 
+    // Topic Mini-Lessons flow: Forgiveness -> Lesson 1 (Eph 4:31-32) -> complete -> jump to Lesson 2 -> return Home
+    await page.click('.home-progress-card')
+    await page.waitForSelector('.progress-tabs')
+    await page.evaluate(() => {
+      const tab = [...document.querySelectorAll('.progress-tabs button')].find(b => b.textContent === 'Topics')
+      tab?.click()
+    })
+    await page.waitForSelector('.topics-grid')
+    const topicCount = await page.$$eval('.topic-card', els => els.length)
+    assert.equal(topicCount, 6, 'Expected 6 curated topic mini-lessons')
+    await page.evaluate(() => {
+      const card = [...document.querySelectorAll('.topic-card')].find(b => b.textContent?.includes('Forgiveness'))
+      card?.click()
+    })
+    await page.waitForSelector('.topic-detail .topic-stops-list')
+    const forgStops = await page.$$eval('.topic-stop', els => els.length)
+    assert.equal(forgStops, 7, 'Expected 7 lessons in Forgiveness')
+
+    // Start Lesson 1 (Ephesians 4:31-32)
+    await page.click('.topic-stop:first-child .topic-stop-write')
+    await page.waitForSelector('.view-writing .topic-lesson-note')
+    assert.match(await page.$eval('.reference-picker', e => e.textContent), /Ephesians 4:31/)
+    assert.match(await page.$eval('.topic-lesson-note', e => e.textContent), /Forgiveness · 1\/7/)
+
+    // Advance past verses 31 and 32 -> footer offers Next lesson jump
+    await page.keyboard.press('d')
+    await page.waitForFunction(() => document.querySelector('.verse.active sup')?.textContent === '32')
+    await page.keyboard.press('d')
+    await page.waitForFunction(() => document.querySelector('.writing-today-pill')?.textContent?.includes('Lesson 1 done'))
+    assert.match(await page.$eval('.writing-today-pill', e => e.textContent), /Next: Psalms 103:8/)
+
+    // Click footer prompt -> jumps straight to Lesson 2 (Psalms 103:8)
+    await page.click('.writing-today-pill')
+    await page.waitForFunction(() => document.querySelector('.reference-picker')?.textContent?.includes('Psalms 103:8'))
+    assert.match(await page.$eval('.topic-lesson-note', e => e.textContent), /Forgiveness · 2\/7/)
+
+    // Return Home -> card reflects Forgiveness 1 of 7 lessons
+    await page.click('.home-exit-button')
+    await page.waitForSelector('.home-progress-card')
+    assert.match(await page.$eval('.home-progress-copy span', e => e.textContent), /Forgiveness · 1 of 7 lessons/)
+    assert.match(await page.$eval('.home-progress-meta', e => e.textContent), /1 of 7 lessons/)
+
     assert.deepEqual(errors, [])
     await ctx.close()
   }
@@ -166,7 +208,7 @@ try {
     await ctx.close()
   }
 
-  console.log('PASS: Home Quiet Progress Card, 7 Writing Plans, unique canonical verse logging, no double-counting, persistence, Book Map catch-up, and mobile layout.')
+  console.log('PASS: Home Quiet Progress Card, 7 Writing Plans, 6 Topic Mini-Lessons, unique canonical verse logging, no double-counting, persistence, Book Map catch-up, and mobile layout.')
 } finally {
   await browser.close()
 }

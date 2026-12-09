@@ -2533,6 +2533,10 @@
   background: color-mix(in srgb, var(--page-deep) 45%, transparent);
 }
 
+.progress-tabs.four-tabs {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .progress-tabs button {
   min-height: 40px;
   border: 1px solid transparent;
@@ -3272,6 +3276,11 @@
 }
 
 @media (max-width: 600px) {
+  .progress-tabs.four-tabs button {
+    font-size: 13px;
+    padding: 0 4px;
+  }
+
   .progress-hero-actions {
     flex-direction: column;
     align-items: stretch;
@@ -3293,5 +3302,374 @@
   .plan-card-head {
     flex-wrap: wrap;
     gap: 6px;
+  }
+}
+
+/* ---------- 12. Curated Topic Mini-Lessons ---------- */
+.plans-intro-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.plans-topics-nudge,
+.navigator-topics-link {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent-soft) 52%, var(--page));
+  color: var(--muted);
+  font-family: var(--ui-font);
+  font-size: 13.5px;
+  line-height: 1.4;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.navigator-topics-link {
+  margin-top: 12px;
+}
+
+.plans-topics-nudge span,
+.navigator-topics-link span {
+  color: var(--accent);
+  font-weight: 620;
+  white-space: nowrap;
+}
+
+.plans-topics-nudge:hover,
+.navigator-topics-link:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.topics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.topic-card {
+  position: relative;
+  padding: 14px 15px 15px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--page);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.topic-card:hover,
+.topic-card.expanded {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 52%, var(--page));
+}
+
+.topic-card.following {
+  border-color: color-mix(in srgb, var(--accent) 65%, var(--line));
+}
+
+.topic-card-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.topic-card-top strong {
+  font-family: 'Newsreader Variable', Georgia, serif;
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.topic-count {
+  font-size: 12px;
+  font-weight: 620;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.topic-card.complete .topic-count,
+.topic-card.expanded .topic-count {
+  color: var(--accent);
+}
+
+.topic-card-tagline {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.topic-card-foot {
+  margin-top: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.topic-following-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 640;
+  font-size: 11px;
+}
+
+.topic-card-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.topic-card-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.topic-detail {
+  padding: 18px;
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  background: var(--page-elevated);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.topic-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.topic-detail-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.topic-detail-head h3 {
+  margin: 0;
+  font-family: 'Newsreader Variable', Georgia, serif;
+  font-size: 23px;
+  font-weight: 500;
+  color: var(--ink);
+  line-height: 1.15;
+}
+
+.topic-detail-head p {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.topic-follow-btn {
+  min-height: 36px;
+  padding: 0 13px;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  background: var(--page);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.topic-follow-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.topic-follow-btn.active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--page);
+}
+
+.topic-stops-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
+}
+
+.topic-stop {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.topic-stop:last-child {
+  border-bottom: 0;
+  padding-bottom: 2px;
+}
+
+.topic-stop-num {
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: var(--page);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 620;
+  font-variant-numeric: tabular-nums;
+  display: grid;
+  place-items: center;
+}
+
+.topic-stop.done .topic-stop-num {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--page);
+}
+
+.topic-stop-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.topic-stop-title-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.topic-stop-title-row strong {
+  font-size: 14.5px;
+  font-weight: 620;
+  color: var(--ink);
+}
+
+.topic-stop-ref {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.topic-stop-copy p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.topic-stop-write {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  background: var(--page);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.topic-stop-write:hover {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--page);
+}
+
+/* Whisper-quiet mini-lesson framing above Scripture (zero height shift in focus-writing) */
+.topic-lesson-note {
+  margin: -12px 0 22px;
+  padding: 0 0 0 44px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-family: var(--ui-font);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+  user-select: none;
+  transition: opacity 220ms ease;
+}
+
+.topic-lesson-note span {
+  font-size: 11px;
+  font-weight: 640;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.topic-lesson-note em {
+  font-family: 'Newsreader Variable', Georgia, serif;
+  font-style: italic;
+  font-size: 14.5px;
+  color: var(--muted);
+}
+
+.app-shell.focus-writing .topic-lesson-note {
+  opacity: 0.4;
+}
+
+@media (max-width: 600px) {
+  .topics-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .topic-detail-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .topic-stop {
+    grid-template-columns: 24px minmax(0, 1fr);
+  }
+
+  .topic-stop-write {
+    grid-column: 2;
+    justify-self: start;
+    margin-top: 6px;
+  }
+
+  .topic-lesson-note {
+    margin: -8px 0 18px;
+    padding-left: 0;
   }
 }
