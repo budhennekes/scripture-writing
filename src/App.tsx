@@ -29,27 +29,39 @@ type Position = { book: number; chapter: number; verse: number }
 type SavedPlace = { id: string; position: Position; savedAt: number }
 type Handedness = 'right' | 'left'
 type Theme = 'paper' | 'gray' | 'sage' | 'night'
-type Backdrop = 'daily' | 'valley' | 'waters' | 'olive' | 'none'
+type Backdrop = 'daily' | 'architecture' | 'horizon' | 'desert' | 'none'
+type ViewMode = 'home' | 'writing'
 const BACKGROUNDS: { value: Theme; label: string }[] = [
   { value: 'paper', label: 'White' }, { value: 'gray', label: 'Soft gray' },
   { value: 'sage', label: 'Pale sage' }, { value: 'night', label: 'Night' },
 ]
-const SCENES: { id: Exclude<Backdrop, 'daily' | 'none'>; label: string; file: string }[] = [
-  { id: 'valley', label: 'Valley', file: 'morning-valley.webp' },
-  { id: 'waters', label: 'Waters', file: 'still-waters.webp' },
-  { id: 'olive', label: 'Olive', file: 'olive-ridge.webp' },
+const SCENES: { id: Exclude<Backdrop, 'daily' | 'none'>; label: string; title: string; file: string }[] = [
+  { id: 'architecture', label: 'Architecture', title: 'Sunlit Architecture', file: 'sunlit-architecture.webp' },
+  { id: 'horizon', label: 'Horizon', title: 'Sea Horizon', file: 'sea-horizon.webp' },
+  { id: 'desert', label: 'Desert', title: 'Dawn Desert', file: 'dawn-desert.webp' },
 ]
 const BACKDROP_OPTIONS: { value: Backdrop; label: string }[] = [
   { value: 'daily', label: 'Daily' },
-  { value: 'valley', label: 'Valley' },
-  { value: 'waters', label: 'Waters' },
-  { value: 'olive', label: 'Olive' },
+  { value: 'architecture', label: 'Architecture' },
+  { value: 'horizon', label: 'Horizon' },
+  { value: 'desert', label: 'Desert' },
   { value: 'none', label: 'None' },
 ]
 function dailySceneIndex() {
   const now = new Date()
-  const start = new Date(now.getFullYear(), 0, 0)
-  return Math.floor((now.getTime() - start.getTime()) / 86_400_000) % SCENES.length
+  const dayNumber = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000)
+  return ((dayNumber - 20795) % SCENES.length + SCENES.length) % SCENES.length
+}
+function initialViewMode(): ViewMode {
+  try {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('view') === 'home') return 'home'
+    if (params.get('view') === 'writing') return 'writing'
+    if (sessionStorage.getItem('scripture-scribe-view') === 'writing') return 'writing'
+    // First-time visitors open the Welcome dialog over the writing surface so they can start writing immediately.
+    if (!localStorage.getItem('scripture-scribe-introduction-v1') && !localStorage.getItem('scripture-scribe-library-v3') && !localStorage.getItem('scripture-scribe-state-v2')) return 'writing'
+  } catch { /* Default cleanly to Home Sanctuary. */ }
+  return 'home'
 }
 
 
@@ -147,6 +159,12 @@ const ChevronDownIcon = () => (
 const TrashIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5" />
+  </svg>
+)
+
+const CloseIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" />
   </svg>
 )
 
@@ -274,6 +292,8 @@ function App() {
   const [fontSize, setFontSize] = useState(saved.fontSize ?? 36)
   const [theme, setTheme] = useState<Theme>(saved.theme ?? 'paper')
   const [backdrop, setBackdrop] = useState<Backdrop>(saved.backdrop ?? 'daily')
+  const [view, setView] = useState<ViewMode>(initialViewMode)
+  const homePrimaryRef = useRef<HTMLButtonElement>(null)
   const [savedPlaces, setSavedPlaces] = useState<SavedPlace[]>(saved.savedPlaces ?? [])
   const { panel, shownPanel, setPanel } = usePanelMotion()
   const [bookmarkMessage, setBookmarkMessage] = useState(false)
@@ -347,7 +367,24 @@ function App() {
     activeVerseRef.current?.scrollIntoView({ behavior: 'instant', block: 'nearest' })
   }, [position])
 
-  const restoreReaderFocus = useCallback(() => activeVerseRef.current?.focus({ preventScroll: true }), [])
+  const restoreReaderFocus = useCallback(() => {
+    if (view === 'writing') activeVerseRef.current?.focus({ preventScroll: true })
+  }, [view])
+
+  const openWriting = useCallback(() => {
+    try { sessionStorage.setItem('scripture-scribe-view', 'writing') } catch { /* Ignore storage restrictions. */ }
+    setView('writing')
+    requestAnimationFrame(() => activeVerseRef.current?.focus({ preventScroll: true }))
+  }, [])
+
+  const returnHome = useCallback(() => {
+    try { sessionStorage.setItem('scripture-scribe-view', 'home') } catch { /* Ignore storage restrictions. */ }
+    setFocusWriting(false)
+    if (writingFullscreen.current && document.fullscreenElement) void document.exitFullscreen().catch(() => {})
+    writingFullscreen.current = false
+    setPanel(null)
+    setView('home')
+  }, [setPanel])
 
   // A closed dialog must not consume the writer's next key during its exit animation.
   useLayoutEffect(() => { if (!panel && bible) restoreReaderFocus() }, [panel, bible, restoreReaderFocus])
@@ -478,8 +515,18 @@ function App() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey || (event.shiftKey && event.key !== 'Tab') || event.repeat) return
       if (event.key === 'Escape') {
-        setPanel(null)
-        if (!panel) exitWriting()
+        if (panel) {
+          setPanel(null)
+          return
+        }
+        if (focusWriting) {
+          exitWriting()
+          return
+        }
+        if (view === 'writing') {
+          returnHome()
+          return
+        }
         return
       }
       if (panel && event.key === 'Tab') {
@@ -491,6 +538,18 @@ function App() {
       }
       const target = event.target as HTMLElement
       if (target.closest('select, input, textarea') || target.isContentEditable || panel) return
+      if (view === 'home') {
+        if (event.key.toLowerCase() === 'g') {
+          event.preventDefault()
+          openNavigator()
+          return
+        }
+        if (!target.closest('button, a') && ['Enter', ' '].includes(event.key)) {
+          event.preventDefault()
+          openWriting()
+        }
+        return
+      }
       // Native keyboard activation stays intact; arrows work on toolbar buttons.
       if (target.closest('button, a') && [' ', 'Enter'].includes(event.key)) return
       if (event.key.toLowerCase() === 'g') {
@@ -514,7 +573,7 @@ function App() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [keyboardMove, openNavigator, panel, toggleBookmark, exitWriting, setPanel])
+  }, [keyboardMove, openNavigator, openWriting, returnHome, panel, focusWriting, view, toggleBookmark, exitWriting, setPanel])
 
   if (loadError) {
     return (
@@ -560,11 +619,13 @@ function App() {
   const draftChapter = draftBook.chapters[draftPosition.chapter]
 
   const goTo = (nextPosition: Position) => {
+    try { sessionStorage.setItem('scripture-scribe-view', 'writing') } catch { /* Ignore storage restrictions. */ }
     setRandomReturn(null)
     setPosition(nextPosition)
     setDraftPosition(nextPosition)
     setReferenceQuery('')
     setPanel(null)
+    setView('writing')
   }
 
   const randomVerse = () => {
@@ -575,10 +636,12 @@ function App() {
     })))
     const next = choices[Math.floor(Math.random() * choices.length)]
     if (!next) return
+    try { sessionStorage.setItem('scripture-scribe-view', 'writing') } catch { /* Ignore storage restrictions. */ }
     setRandomReturn(randomReturn ?? position)
     setPosition(next)
     setDraftPosition(next)
     setPanel(null)
+    setView('writing')
   }
 
   const removeSavedPlace = (id: string) => {
@@ -590,18 +653,62 @@ function App() {
     : backdrop === 'daily'
       ? SCENES[dailySceneIndex()]
       : SCENES.find(scene => scene.id === backdrop) ?? SCENES[0]
+  const translationShort = translation === 'ASV1901' ? 'ASV' : translation.startsWith('LOCAL_') ? 'Local' : translation
+  const homeBook = bible.books[homePosition.book]
+  const homeChapter = homeBook.chapters[homePosition.chapter]
+  const homeVerse = homeChapter.verses[homePosition.verse]
+  const isHome = view === 'home'
 
   return (
     <>
-      <div className={`chapel-scene sunlit-field${activeScene ? ' has-scene-photo' : ''}${focusWriting ? ' scene-hidden' : ''}`} aria-hidden="true">
+      <div className={`chapel-scene sunlit-field${activeScene ? ' has-scene-photo' : ''}${!isHome || focusWriting ? ' scene-hidden' : ''}`} aria-hidden="true">
         {activeScene && <img key={activeScene.id} src={`${import.meta.env.BASE_URL}images/${activeScene.file}`} alt="" width="1344" height="756" decoding="async" />}
       </div>
       <main onClick={event => {
       // Pointer toolbar actions hand Space back to reading; Tab/Space remain native.
-      if (event.detail > 0 && (event.target as HTMLElement).closest('.writing-tools button, .topbar button, .rail-button, .page-ribbon')) {
+      if (event.detail > 0 && view === 'writing' && (event.target as HTMLElement).closest('.writing-tools button, .topbar button, .rail-button, .page-ribbon')) {
         activeVerseRef.current?.focus({ preventScroll: true })
       }
-    }} className={`app-shell ${controlsOnLeft ? 'controls-left' : 'controls-right'} ${focusWriting ? 'focus-writing' : ''}`}>
+    }} className={`app-shell ${controlsOnLeft ? 'controls-left' : 'controls-right'} ${focusWriting ? 'focus-writing' : ''} ${isHome ? 'view-home' : 'view-writing'}`}>
+      {isHome ? (
+        <section className={`home-sanctuary${activeScene ? ' on-photo' : ' on-plain'}`} inert={Boolean(panel)} aria-label="Home">
+          <header className="home-topbar">
+            <span className="home-wordmark">Scripture, by hand</span>
+            <button type="button" className="icon-button home-settings-button" onClick={() => setPanel('settings')} aria-label="Open settings"><SettingsIcon /></button>
+          </header>
+
+          <div className="home-center">
+            <p className="home-kicker">Your place · {translationShort}</p>
+            <h1 className="home-reference">{getReference(bible, homePosition)}</h1>
+            <p className="home-preview">“{homeVerse.text}”</p>
+            <div className="home-primary-row">
+              <button ref={homePrimaryRef} type="button" className="home-continue-button" onClick={openWriting}>
+                <span>{getReference(bible, homePosition) === 'Genesis 1:1' ? 'Start writing' : 'Continue writing'}</span>
+                <span className="home-continue-arrow" aria-hidden="true">→</span>
+              </button>
+            </div>
+            <div className="home-secondary-actions">
+              <button type="button" className="home-action-link" onClick={openNavigator}>Choose a passage</button>
+              <button type="button" className="home-action-link" onClick={randomVerse}>Random verse</button>
+              {savedPlaces.length > 0 && (
+                <button type="button" className="home-action-link" onClick={openNavigator}>Saved places · {savedPlaces.length}</button>
+              )}
+            </div>
+          </div>
+
+          <footer className="home-footer">
+            <p className="home-save-note" role={saveError ? 'alert' : undefined}>
+              <span aria-hidden="true" />{saveError ? 'Not saved — device storage unavailable' : 'Place saved on this device'}
+            </p>
+            {activeScene && (
+              <button type="button" className="home-scene-caption" onClick={() => setPanel('settings')}>
+                {activeScene.title}{backdrop === 'daily' ? ' · Daily' : ''}
+              </button>
+            )}
+          </footer>
+        </section>
+      ) : (
+      <>
       <aside className="control-rail" inert={Boolean(panel)} aria-label="Verse navigation">
         <div className="control-stack">
           <button ref={previousButtonRef} type="button" className="rail-button previous-button" onClick={() => move(-1)} disabled={atStart} aria-label={versesPerView === 2 ? 'Previous verses' : 'Previous verse'}>
@@ -621,7 +728,11 @@ function App() {
           {bookmarkMessage && currentBookmark && !saveError && <span className="bookmark-confirmation" aria-hidden="true">Saved</span>}
         </button>
         <div className="writing-tools">
-          <span className="writing-reference"><button className="reference-picker" type="button" onClick={openNavigator} aria-haspopup="dialog" aria-label="Choose passage or translation"><span className="picker-copy"><span>{getReference(bible, position)} · {translation === 'ASV1901' ? 'ASV' : translation.startsWith('LOCAL_') ? 'Local' : translation}{randomReturn ? ' · Random' : ''}</span><span className="picker-label">Choose a passage</span></span><ChevronDownIcon /></button></span>
+          <div className="writing-nav-left">
+            <button type="button" className="icon-button home-exit-button" onClick={returnHome} aria-label="Return home" title="Return home (Esc)"><CloseIcon /></button>
+            <span className="nav-divider" aria-hidden="true" />
+            <span className="writing-reference"><button className="reference-picker" type="button" onClick={openNavigator} aria-haspopup="dialog" aria-label="Choose passage or translation"><span className="picker-copy"><span>{getReference(bible, position)} · {translationShort}{randomReturn ? ' · Random' : ''}</span><span className="picker-label">Choose a passage</span></span><ChevronDownIcon /></button></span>
+          </div>
           <button type="button" className="writing-mode-button" aria-pressed={focusWriting} onClick={focusWriting ? exitWriting : enterWriting}>{focusWriting ? 'Exit writing mode' : 'Enter writing mode'}</button>
           <button type="button" className="icon-button setup-button" onClick={() => setPanel('settings')} aria-label="Open settings"><SettingsIcon /></button>
           {positionNotice && <span role="status">{positionNotice}</span>}
@@ -680,18 +791,20 @@ function App() {
           <p className="saved-status" role={saveError ? 'alert' : undefined}><span aria-hidden="true" />{saveError ? 'Not saved — device storage unavailable' : 'Place saved on this device'}</p>
         </footer>
       </section>
+      </>
+      )}
 
       <span className="sr-only" role="status">{bookmarkMessage && currentBookmark && !saveError ? 'Bookmark saved' : ''}</span>
       {shownPanel && (
         <div key={shownPanel} className="dialog-backdrop" data-closing={!panel || undefined} inert={!panel} aria-hidden={!panel || undefined} onMouseDown={() => setPanel(null)}>
           {shownPanel === 'welcome' ? (
             <section className="settings-dialog welcome-dialog" role={panel ? 'dialog' : undefined} aria-modal={panel ? true : undefined} aria-labelledby="welcome-title" onMouseDown={event => event.stopPropagation()}>
-              <div className="dialog-heading"><h1 id="welcome-title" tabIndex={-1}>Scripture, in your own handwriting.</h1><button type="button" className="close-button" aria-label="Skip introduction" onClick={() => setPanel(null)}>×</button></div>
+              <div className="dialog-heading"><h1 id="welcome-title" tabIndex={-1}>Scripture, in your own handwriting.</h1><button type="button" className="close-button" aria-label="Skip introduction" onClick={() => { setPanel(null); openWriting() }}>×</button></div>
               <p className="welcome-copy">Bring a notebook and a pen. Choose a passage, then use your free hand to move through it.</p>
               <div className="welcome-desk" data-hand={handedness} aria-hidden="true"><span className="desk-control">Next →</span><span className="desk-page"><span>Notebook</span><i/><i/><i/></span></div>
               <div className="settings-group"><div className="setting-copy"><h2>Which hand do you write with?</h2><p>We’ll put the controls on the other side.</p></div><div className="segmented-control hand-choice" data-selection={handedness === 'right' ? 0 : 1} role="group" aria-label="Writing hand"><button type="button" className={handedness === 'right' ? 'selected' : ''} aria-pressed={handedness === 'right'} onClick={() => setHandedness('right')}>Right</button><button type="button" className={handedness === 'left' ? 'selected' : ''} aria-pressed={handedness === 'left'} onClick={() => setHandedness('left')}>Left</button></div></div>
               <button type="button" className="primary-button welcome-start" onClick={openNavigator}>Choose my first passage</button>
-              <button type="button" className="welcome-skip" onClick={() => setPanel(null)}>{getReference(bible, position) === 'Genesis 1:1' ? 'Start with Genesis' : `Continue at ${getReference(bible, position)}`}</button>
+              <button type="button" className="welcome-skip" onClick={() => { setPanel(null); openWriting() }}>{getReference(bible, position) === 'Genesis 1:1' ? 'Start with Genesis' : `Continue at ${getReference(bible, position)}`}</button>
               <p className="welcome-privacy">No account needed. Your place stays in this browser.</p>
             </section>
           ) : shownPanel === 'navigate' ? (
@@ -858,10 +971,10 @@ function App() {
 
               <div className="settings-group">
                 <div className="setting-copy">
-                  <h2>Scene</h2>
-                  <p>Quiet photography around the page. Hidden in writing mode.</p>
+                  <h2>Home scene</h2>
+                  <p>Calm photography on your home screen. Never shown while writing.</p>
                 </div>
-                <div className="scene-options" role="group" aria-label="Scene">
+                <div className="scene-options" role="group" aria-label="Home scene">
                   {BACKDROP_OPTIONS.map(option => <button key={option.value} type="button" aria-pressed={backdrop === option.value} className={backdrop === option.value ? 'selected' : ''} onClick={() => setBackdrop(option.value)}>{option.label}</button>)}
                 </div>
               </div>
@@ -870,9 +983,9 @@ function App() {
               <div className="settings-group"><div className="setting-copy"><h2>Verses in view</h2><p>Next advances past the displayed verses.</p></div><div className="segmented-control verse-choice" data-selection={versesPerView - 1} role="group" aria-label="Verses in view"><button type="button" className={versesPerView === 1 ? 'selected' : ''} aria-pressed={versesPerView === 1} onClick={() => setVersesPerView(1)}>One</button><button type="button" className={versesPerView === 2 ? 'selected' : ''} aria-pressed={versesPerView === 2} onClick={() => setVersesPerView(2)}>Two</button></div></div>
               <details className="dialog-note">
                 <summary>Keyboard shortcuts</summary>
-                <p>A / D, Space, or arrows move through verses. Press G to choose a passage or B to bookmark.</p>
+                <p>A / D, Space, or arrows move through verses. Press G to choose a passage, B to bookmark, or Esc to return home.</p>
               </details>
-              <button type="button" className="primary-button" onClick={() => setPanel(null)}>Return to writing</button>
+              <button type="button" className="primary-button" onClick={() => setPanel(null)}>{isHome ? 'Done' : 'Return to writing'}</button>
               <button type="button" className="restore-hint" onClick={() => setPanel('welcome')}>Show introduction</button>
               <details className="personal-import"><summary>Import your own Bible text</summary>
                 <p>JSON only, up to 12 MB. Use text you have permission to use. Files stay in this browser; clearing browser data removes them. PDF and EPUB are not supported.</p>

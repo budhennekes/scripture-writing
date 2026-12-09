@@ -40,7 +40,8 @@ try {
  }
  const context=await browser.createBrowserContext(),p=await context.newPage()
  await p.setViewport({width:1440,height:900});await p.evaluateOnNewDocument(()=>localStorage.setItem('scripture-scribe-state-v2',JSON.stringify({position:{book:42,chapter:2,verse:15},handedness:'right'})))
- await ready(p);assert.equal(await p.$('.welcome-dialog'),null);assert.match(await p.$eval('.reference-picker',e=>e.textContent),/John 3:16/)
+ await p.goto(url,{waitUntil:'networkidle0'});await p.waitForSelector('.home-sanctuary');await p.evaluate(()=>document.fonts.ready);assert.equal(await p.$('.welcome-dialog'),null);assert.match(await p.$eval('.home-reference',e=>e.textContent),/John 3:16/)
+ await p.click('.home-continue-button');await p.waitForSelector('.verse.active');assert.match(await p.$eval('.reference-picker',e=>e.textContent),/John 3:16/)
  await p.click('.reference-picker');await delay(250);await p.click('.testament-tabs button:first-child');await p.click('[aria-controls="chapters-GEN"]');await delay(250)
  assert.equal(await p.$$eval('#chapters-GEN button',es=>es.length),50)
  await p.screenshot({path:'qa/introduction-book-expanded.png'})
