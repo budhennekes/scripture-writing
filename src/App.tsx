@@ -17,6 +17,20 @@ import './final-polish.css'
 import { BookChapters } from './interactions'
 import { usePanelMotion } from './panel-motion'
 import { importInfo, readImport, storeImport } from './local-bible'
+import { ProgressModal } from './ProgressModal'
+import {
+  type PlanId,
+  type ProgressState,
+  computeBibleProgress,
+  formatPercent,
+  isChapterComplete,
+  loadProgressState,
+  markBookUpToPosition,
+  recordWrittenVerses,
+  saveProgressState,
+  setBookWritten,
+  setChapterWritten,
+} from './progress'
 
 type Verse = { number: number; text: string }
 type Chapter = { number: number; verses: Verse[] }
@@ -294,6 +308,10 @@ function App() {
   const [backdrop, setBackdrop] = useState<Backdrop>(saved.backdrop ?? 'daily')
   const [view, setView] = useState<ViewMode>(initialViewMode)
   const homePrimaryRef = useRef<HTMLButtonElement>(null)
+  const [progress, setProgress] = useState<ProgressState>(() => loadProgressState())
+  const [progressInitialTab, setProgressInitialTab] = useState<'journey' | 'plans' | 'map'>('journey')
+  const [goalJustMet, setGoalJustMet] = useState(false)
+  const positionRef = useRef<Position>(position)
   const [savedPlaces, setSavedPlaces] = useState<SavedPlace[]>(saved.savedPlaces ?? [])
   const { panel, shownPanel, setPanel } = usePanelMotion()
   const [bookmarkMessage, setBookmarkMessage] = useState(false)
@@ -356,6 +374,9 @@ function App() {
   }, [bible, translation, position, handedness, fontSize, theme, backdrop, savedPlaces, saved, versesPerView, randomReturn, lineGuide])
 
   useEffect(() => { if (!bookmarkMessage) return; const timer = window.setTimeout(() => setBookmarkMessage(false), 1600); return () => clearTimeout(timer) }, [bookmarkMessage])
+  useEffect(() => { if (!goalJustMet) return; const timer = window.setTimeout(() => setGoalJustMet(false), 4500); return () => clearTimeout(timer) }, [goalJustMet])
+  useEffect(() => { saveProgressState(progress) }, [progress])
+  useLayoutEffect(() => { positionRef.current = position }, [position])
   useEffect(() => { setGuideTop(null) }, [position, fontSize, translation])
   useEffect(() => {
     const clear = () => setGuideTop(null)
@@ -397,6 +418,7 @@ function App() {
           else searchInputRef.current?.focus()
         }
         else if (panel === 'welcome') document.querySelector<HTMLButtonElement>('[aria-label="Skip introduction"]')?.focus()
+        else if (panel === 'progress') document.querySelector<HTMLButtonElement>('[aria-label="Close progress and plans"]')?.focus()
         else document.querySelector<HTMLButtonElement>('[aria-label="Close settings"]')?.focus()
       }, 80)
       return () => { window.clearTimeout(timer); requestAnimationFrame(restoreReaderFocus) }
@@ -416,10 +438,45 @@ function App() {
     }
   }, [])
 
+  const progressSummary = useMemo(
+    () => (bible ? computeBibleProgress(bible, progress) : null),
+    [bible, progress],
+  )
+
+  const openProgress = useCallback((tab?: 'journey' | 'plans' | 'map') => {
+    setProgressInitialTab(tab ?? (progress.planChosen ? 'journey' : 'plans'))
+    setPanel('progress')
+  }, [progress.planChosen, setPanel])
+
   const move = useCallback(
     (direction: 1 | -1) => {
       if (!bible) return
       ensureWakeLock()
+      if (direction === 1 && !randomReturn) {
+        const cur = positionRef.current
+        const curBook = bible.books[cur.book]
+        const curChapter = curBook?.chapters[cur.chapter]
+        if (curBook && curChapter) {
+          const versesFinished = curChapter.verses.slice(cur.verse, cur.verse + versesPerView).map(v => ({
+            bookId: curBook.id,
+            chapter: curChapter.number,
+            verse: v.number,
+          }))
+          const dailyGoal = progressSummary?.dailyGoal ?? 0
+          setProgress(prev => {
+            const { next, newlyAdded } = recordWrittenVerses(prev, versesFinished)
+            if (newlyAdded > 0 && dailyGoal > 0) {
+              const todayKey = progressSummary?.todayKey
+              const before = todayKey ? (prev.dailyLog[todayKey] ?? 0) : 0
+              const after = todayKey ? (next.dailyLog[todayKey] ?? 0) : 0
+              if (before < dailyGoal && after >= dailyGoal) {
+                setGoalJustMet(true)
+              }
+            }
+            return next
+          })
+        }
+      }
       setPosition((current) => {
         const next = { ...current }
         const currentChapter = bible.books[current.book].chapters[current.chapter]
@@ -447,10 +504,11 @@ function App() {
           next.verse = bible.books[next.book].chapters[next.chapter].verses.length - 1
         }
         }
+        positionRef.current = next
         return next
       })
     },
-    [bible, ensureWakeLock, versesPerView],
+    [bible, ensureWakeLock, versesPerView, randomReturn, progressSummary],
   )
 
   const openNavigator = useCallback(() => {
@@ -544,6 +602,11 @@ function App() {
           openNavigator()
           return
         }
+        if (event.key.toLowerCase() === 'p') {
+          event.preventDefault()
+          openProgress()
+          return
+        }
         if (!target.closest('button, a') && ['Enter', ' '].includes(event.key)) {
           event.preventDefault()
           openWriting()
@@ -573,7 +636,7 @@ function App() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [keyboardMove, openNavigator, openWriting, returnHome, panel, focusWriting, view, toggleBookmark, exitWriting, setPanel])
+  }, [keyboardMove, openNavigator, openProgress, openWriting, returnHome, panel, focusWriting, view, toggleBookmark, exitWriting, setPanel])
 
   if (loadError) {
     return (
@@ -621,6 +684,7 @@ function App() {
   const goTo = (nextPosition: Position) => {
     try { sessionStorage.setItem('scripture-scribe-view', 'writing') } catch { /* Ignore storage restrictions. */ }
     setRandomReturn(null)
+    positionRef.current = nextPosition
     setPosition(nextPosition)
     setDraftPosition(nextPosition)
     setReferenceQuery('')
@@ -638,10 +702,41 @@ function App() {
     if (!next) return
     try { sessionStorage.setItem('scripture-scribe-view', 'writing') } catch { /* Ignore storage restrictions. */ }
     setRandomReturn(randomReturn ?? position)
+    positionRef.current = next
     setPosition(next)
     setDraftPosition(next)
     setPanel(null)
     setView('writing')
+  }
+
+  const handleSelectPlan = (planId: PlanId) => {
+    setProgress(prev => ({ ...prev, planId, planChosen: true }))
+  }
+
+  const handleSetCustomGoal = (customDailyGoal: number) => {
+    setProgress(prev => ({ ...prev, planId: 'open', planChosen: true, customDailyGoal }))
+  }
+
+  const handleToggleChapter = (bookIndex: number, chapterIndex: number) => {
+    const targetBook = bible.books[bookIndex]
+    const targetChapter = targetBook?.chapters[chapterIndex]
+    if (!targetBook || !targetChapter) return
+    setProgress(prev => {
+      const currentlyDone = isChapterComplete(prev.written, targetBook.id, targetChapter)
+      return setChapterWritten(prev, targetBook.id, targetChapter, !currentlyDone)
+    })
+  }
+
+  const handleToggleBook = (bookIndex: number, markWritten: boolean) => {
+    const targetBook = bible.books[bookIndex]
+    if (!targetBook) return
+    setProgress(prev => setBookWritten(prev, targetBook, markWritten))
+  }
+
+  const handleMarkUpToHome = () => {
+    const targetBook = bible.books[homePosition.book]
+    if (!targetBook) return
+    setProgress(prev => markBookUpToPosition(prev, targetBook, homePosition.chapter, homePosition.verse))
   }
 
   const removeSavedPlace = (id: string) => {
@@ -694,6 +789,73 @@ function App() {
                 <button type="button" className="home-action-link" onClick={openNavigator}>Saved places · {savedPlaces.length}</button>
               )}
             </div>
+            {progressSummary && (() => {
+              const r = 14
+              const circ = 2 * Math.PI * r
+              const dashOffset = circ * (1 - progressSummary.todayPercent / 100)
+              const activePlan = progressSummary.activePlan
+              const todayHeading = progressSummary.dailyGoal > 0
+                ? progressSummary.todayGoalMet
+                  ? `Today’s portion complete · ${progressSummary.todayCount}`
+                  : `${progressSummary.todayCount} / ${progressSummary.dailyGoal} verses today`
+                : `${progressSummary.todayCount} ${progressSummary.todayCount === 1 ? 'verse' : 'verses'} today`
+              const planSubtitle = progress.planChosen
+                ? `${activePlan.definition.shortName}${activePlan.estimatedFinish && activePlan.remainingVerses > 0 ? ` · Est. ${activePlan.estimatedFinish}` : ''}`
+                : 'At your own pace · 1-yr & 3-yr plans available'
+              return (
+                <button
+                  type="button"
+                  className="home-progress-card"
+                  onClick={() => openProgress()}
+                  aria-label="Open writing progress, plans, and book map"
+                >
+                  <div className="home-progress-top">
+                    <div className="home-progress-today">
+                      <span className="home-progress-ring" aria-hidden="true">
+                        <svg viewBox="0 0 36 36">
+                          <circle className="hp-ring-track" cx="18" cy="18" r={r} />
+                          <circle
+                            className={`hp-ring-fill${progressSummary.todayGoalMet && progressSummary.dailyGoal > 0 ? ' met' : ''}`}
+                            cx="18"
+                            cy="18"
+                            r={r}
+                            strokeDasharray={circ}
+                            strokeDashoffset={dashOffset}
+                          />
+                        </svg>
+                        {progressSummary.todayGoalMet && progressSummary.dailyGoal > 0 && (
+                          <span className="hp-ring-check">✓</span>
+                        )}
+                      </span>
+                      <span className="home-progress-copy">
+                        <strong>{todayHeading}</strong>
+                        <span>{planSubtitle}</span>
+                      </span>
+                    </div>
+                    <span className="home-progress-rhythm" aria-label={`${progressSummary.daysThisWeek} of 7 days written this week`}>
+                      {progressSummary.rhythm7.map(day => (
+                        <span
+                          key={day.dateKey}
+                          className={`hp-day${day.count > 0 ? ' active' : ''}${day.metGoal ? ' met' : ''}${day.isToday ? ' today' : ''}`}
+                        >
+                          <span className="hp-day-dot" aria-hidden="true" />
+                          <span className="hp-day-letter" aria-hidden="true">{day.weekday}</span>
+                        </span>
+                      ))}
+                    </span>
+                  </div>
+                  <div className="home-progress-journey">
+                    <span className="home-progress-bar" aria-hidden="true">
+                      <span style={{ width: `${Math.max(activePlan.percent, activePlan.writtenVerses > 0 ? 1.5 : 0)}%` }} />
+                    </span>
+                    <span className="home-progress-meta">
+                      <span>{activePlan.writtenVerses.toLocaleString()} of {activePlan.totalVerses.toLocaleString()} verses · {formatPercent(activePlan.percent)}</span>
+                      <span className="home-progress-cta">{progress.planChosen ? 'Plans & map →' : 'Choose a plan →'}</span>
+                    </span>
+                  </div>
+                </button>
+              )
+            })()}
           </div>
 
           <footer className="home-footer">
@@ -787,6 +949,23 @@ function App() {
             <div className="chapter-position-line" aria-hidden="true"><span style={{ '--progress': `${chapterProgress}%` } as React.CSSProperties} /></div>
             <p>{book.name} {chapter.number} · Verse {currentVerse.number} of {lastVerseNumber}</p>
           </div>
+          {progressSummary && (
+            <button
+              type="button"
+              className={`writing-today-pill${progressSummary.todayGoalMet && progressSummary.dailyGoal > 0 ? ' goal-met' : ''}${goalJustMet ? ' just-met' : ''}`}
+              onClick={() => openProgress('journey')}
+              aria-label="View writing progress and plans"
+            >
+              <span className="today-dot" aria-hidden="true" />
+              <span>
+                {goalJustMet
+                  ? `Today’s portion complete · ${progressSummary.todayCount}`
+                  : progressSummary.dailyGoal > 0
+                    ? `${progressSummary.todayCount} / ${progressSummary.dailyGoal} today`
+                    : `${progressSummary.todayCount} today`}
+              </span>
+            </button>
+          )}
           <p className="keyboard-hint">Space or arrow key to continue</p>
           <p className="saved-status" role={saveError ? 'alert' : undefined}><span aria-hidden="true" />{saveError ? 'Not saved — device storage unavailable' : 'Place saved on this device'}</p>
         </footer>
@@ -865,12 +1044,22 @@ function App() {
                 </div>
                 {displayGroups.filter(group => group.testament === browseTestament && bible.books.some(book => group.ids.includes(book.id))).map(group => <section className="book-group" key={group.title}>
                   <h3>{group.title}<span>{group.note}</span></h3>
-                  <div className="book-grid">{bible.books.map((item, index) => ({item,index})).filter(({item}) => group.ids.includes(item.id)).map(({item,index}) => <div className={`book-entry ${expandedBook === index ? 'expanded' : ''}`} key={item.id}>
+                  <div className="book-grid">{bible.books.map((item, index) => ({item,index})).filter(({item}) => group.ids.includes(item.id)).map(({item,index}) => {
+                    const bookProg = progressSummary?.bookMap.get(item.id)
+                    const progressNote = bookProg && bookProg.status === 'complete'
+                      ? ' · Written'
+                      : bookProg && bookProg.writtenVerses > 0
+                        ? ` · ${formatPercent(bookProg.percent)}`
+                        : ''
+                    return (
+                    <div className={`book-entry ${expandedBook === index ? 'expanded' : ''}`} key={item.id}>
                     <button type="button" className="book-cover" aria-expanded={expandedBook === index} aria-controls={`chapters-${item.id}`} onClick={() => setExpandedBook(expandedBook === index ? null : index)}>
-                      <strong>{item.name}</strong><span>{item.chapters.length} {item.chapters.length === 1 ? 'chapter' : 'chapters'}{homePosition.book === index ? ' · Your place' : ''}</span>
+                      <strong>{item.name}</strong><span>{item.chapters.length} {item.chapters.length === 1 ? 'chapter' : 'chapters'}{progressNote}{homePosition.book === index ? ' · Your place' : ''}</span>
                     </button>
                     <BookChapters open={expandedBook === index} id={`chapters-${item.id}`}><p>Choose a chapter to start writing.</p><div className="chapter-grid">{item.chapters.map((ch, ci) => <button type="button" key={ch.number} aria-label={`${item.name} ${ch.number}${homePosition.book === index && homePosition.chapter === ci ? ' · Your place' : ''}`} aria-current={homePosition.book === index && homePosition.chapter === ci ? 'location' : undefined} onClick={() => goTo({book:index, chapter:ci, verse:0})}>{ch.number}</button>)}</div></BookChapters>
-                  </div>)}</div>
+                  </div>
+                    )
+                  })}</div>
                 </section>)}
               </section>
               <details className="specific-passage"><summary>Choose a specific verse</summary>
@@ -927,6 +1116,23 @@ function App() {
                 ) : <p className="empty-saved-places">Use the bookmark in the reader to keep passages here.</p>}
               </section>
             </section>
+          ) : shownPanel === 'progress' && progressSummary ? (
+            <ProgressModal
+              open={Boolean(panel)}
+              bible={bible}
+              progress={progress}
+              summary={progressSummary}
+              homePosition={homePosition}
+              homeReference={getReference(bible, homePosition)}
+              initialTab={progressInitialTab}
+              onClose={() => setPanel(null)}
+              onSelectPlan={handleSelectPlan}
+              onSetCustomGoal={handleSetCustomGoal}
+              onJumpTo={goTo}
+              onToggleChapter={handleToggleChapter}
+              onToggleBook={handleToggleBook}
+              onMarkUpToHome={handleMarkUpToHome}
+            />
           ) : (
             <section className="settings-dialog" role={panel ? 'dialog' : undefined} aria-modal={panel ? true : undefined} aria-labelledby="settings-title" onMouseDown={(event) => event.stopPropagation()}>
               <div className="dialog-heading">
@@ -983,7 +1189,7 @@ function App() {
               <div className="settings-group"><div className="setting-copy"><h2>Verses in view</h2><p>Next advances past the displayed verses.</p></div><div className="segmented-control verse-choice" data-selection={versesPerView - 1} role="group" aria-label="Verses in view"><button type="button" className={versesPerView === 1 ? 'selected' : ''} aria-pressed={versesPerView === 1} onClick={() => setVersesPerView(1)}>One</button><button type="button" className={versesPerView === 2 ? 'selected' : ''} aria-pressed={versesPerView === 2} onClick={() => setVersesPerView(2)}>Two</button></div></div>
               <details className="dialog-note">
                 <summary>Keyboard shortcuts</summary>
-                <p>A / D, Space, or arrows move through verses. Press G to choose a passage, B to bookmark, or Esc to return home.</p>
+                <p>A / D, Space, or arrows move through verses. Press G to choose a passage, B to bookmark, P on home for progress &amp; plans, or Esc to return home.</p>
               </details>
               <button type="button" className="primary-button" onClick={() => setPanel(null)}>{isHome ? 'Done' : 'Return to writing'}</button>
               <button type="button" className="restore-hint" onClick={() => setPanel('welcome')}>Show introduction</button>

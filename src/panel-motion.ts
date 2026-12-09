@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-export type Panel = 'navigate' | 'settings' | 'welcome' | null
+export type Panel = 'navigate' | 'settings' | 'welcome' | 'progress' | null
 const INTRO_KEY = 'scripture-scribe-introduction-v1'
 function firstVisit() {
   try { return !localStorage.getItem(INTRO_KEY) && !localStorage.getItem('scripture-scribe-library-v3') && !localStorage.getItem('scripture-scribe-state-v2') }
