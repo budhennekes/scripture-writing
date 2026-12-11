@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   type BibleProgressSummary,
   type PlanId,
@@ -12,6 +12,7 @@ import {
   parseVerseRanges,
 } from './progress'
 import { type ResolvedTopicPath, type TopicId } from './topics'
+import { LearnMoreChevron, SubtleNumber, SuccessCheck, useSlidingTabPill } from './Transitions'
 
 export type ProgressTab = 'journey' | 'topics' | 'plans' | 'map'
 type MapFilter = 'all' | 'ot' | 'nt'
@@ -67,9 +68,12 @@ export function ProgressModal({
   onMarkUpToHome,
 }: ProgressModalProps) {
   const [tab, setTab] = useState<ProgressTab>(initialTab)
+  const tabsBarRef = useRef<HTMLDivElement>(null)
   const [mapFilter, setMapFilter] = useState<MapFilter>('all')
   const [selectedBookIndex, setSelectedBookIndex] = useState<number | null>(null)
   const [expandedTopicId, setExpandedTopicId] = useState<TopicId | null>(progress.activeTopicId)
+
+  useSlidingTabPill(tabsBarRef, tab)
 
   const activePlanNext = useMemo(
     () => findNextUnwrittenPosition(bible, progress.written, summary.activePlan.definition.bookIds),
@@ -126,11 +130,12 @@ export function ProgressModal({
         <button type="button" className="close-button" onClick={onClose} aria-label="Close progress and plans">×</button>
       </div>
 
-      <div className="progress-tabs four-tabs" data-selection={tabIndex} role="tablist" aria-label="Progress sections">
-        <button type="button" role="tab" aria-selected={tab === 'journey'} className={tab === 'journey' ? 'selected' : ''} onClick={() => setTab('journey')}>Journey</button>
-        <button type="button" role="tab" aria-selected={tab === 'topics'} className={tab === 'topics' ? 'selected' : ''} onClick={() => setTab('topics')}>Topics</button>
-        <button type="button" role="tab" aria-selected={tab === 'plans'} className={tab === 'plans' ? 'selected' : ''} onClick={() => setTab('plans')}>Plans</button>
-        <button type="button" role="tab" aria-selected={tab === 'map'} className={tab === 'map' ? 'selected' : ''} onClick={() => setTab('map')}>Book map</button>
+      <div ref={tabsBarRef} className="progress-tabs four-tabs t-tabs" data-selection={tabIndex} role="tablist" aria-label="Progress sections">
+        <span className="t-tabs-pill" aria-hidden="true" />
+        <button type="button" role="tab" aria-selected={tab === 'journey'} className={`t-tab${tab === 'journey' ? ' selected' : ''}`} onClick={() => setTab('journey')}>Journey</button>
+        <button type="button" role="tab" aria-selected={tab === 'topics'} className={`t-tab${tab === 'topics' ? ' selected' : ''}`} onClick={() => setTab('topics')}>Topics</button>
+        <button type="button" role="tab" aria-selected={tab === 'plans'} className={`t-tab${tab === 'plans' ? ' selected' : ''}`} onClick={() => setTab('plans')}>Plans</button>
+        <button type="button" role="tab" aria-selected={tab === 'map'} className={`t-tab${tab === 'map' ? ' selected' : ''}`} onClick={() => setTab('map')}>Book map</button>
       </div>
 
       {tab === 'journey' && (
@@ -150,7 +155,7 @@ export function ProgressModal({
                   />
                 </svg>
                 <span className="ring-label">
-                  {summary.todayGoalMet && summary.dailyGoal > 0 ? '✓' : summary.todayCount}
+                  {summary.todayGoalMet && summary.dailyGoal > 0 ? <SuccessCheck show size={18} /> : <SubtleNumber value={summary.todayCount} />}
                 </span>
               </div>
               <div className="progress-hero-copy">
@@ -253,53 +258,58 @@ export function ProgressModal({
             Short guided mini-lessons on a single theme — ideal if you want to sit with one subject rather than a full-Bible schedule. Every verse you copy still counts toward your whole Bible.
           </p>
 
-          {expandedTopic && (
-            <section className="topic-detail" aria-label={`${expandedTopic.def.title} lessons`}>
-              <div className="topic-detail-head">
-                <div>
-                  <h3>{expandedTopic.def.title}</h3>
-                  <p>{expandedTopic.def.description}</p>
-                </div>
-                <div className="topic-detail-controls">
-                  <button
-                    type="button"
-                    className={`topic-follow-btn${progress.activeTopicId === expandedTopic.def.id ? ' active' : ''}`}
-                    aria-pressed={progress.activeTopicId === expandedTopic.def.id}
-                    onClick={() => onSelectTopic(progress.activeTopicId === expandedTopic.def.id ? null : expandedTopic.def.id)}
-                  >
-                    {progress.activeTopicId === expandedTopic.def.id ? '✓ On Home' : 'Follow on Home'}
-                  </button>
-                  <button type="button" className="book-inspector-close" onClick={() => setExpandedTopicId(null)} aria-label={`Close ${expandedTopic.def.title} lessons`}>Done</button>
-                </div>
-              </div>
-
-              <div className="topic-stops-list">
-                {expandedTopic.stops.map(stop => (
-                  <div key={stop.def.id} className={`topic-stop${stop.completed ? ' done' : ''}`}>
-                    <span className="topic-stop-num" aria-hidden="true">
-                      {stop.completed ? '✓' : stop.index + 1}
-                    </span>
-                    <div className="topic-stop-copy">
-                      <div className="topic-stop-title-row">
-                        <strong>{stop.def.title}</strong>
-                        <span className="topic-stop-ref">{stop.reference}</span>
-                      </div>
-                      <p>{stop.def.reflection}</p>
+          <div className="topic-detail-reveal" data-open={expandedTopic ? 'true' : 'false'}>
+            <div>
+              {expandedTopic && (
+                <section className="topic-detail" aria-label={`${expandedTopic.def.title} lessons`}>
+                  <div className="topic-detail-head">
+                    <div>
+                      <h3>{expandedTopic.def.title}</h3>
+                      <p>{expandedTopic.def.description}</p>
                     </div>
-                    {stop.startPosition && (
+                    <div className="topic-detail-controls">
                       <button
                         type="button"
-                        className="topic-stop-write"
-                        onClick={() => onStartTopicStop(expandedTopic.def.id, stop.startPosition!)}
+                        className={`topic-follow-btn${progress.activeTopicId === expandedTopic.def.id ? ' active' : ''}`}
+                        aria-pressed={progress.activeTopicId === expandedTopic.def.id}
+                        onClick={() => onSelectTopic(progress.activeTopicId === expandedTopic.def.id ? null : expandedTopic.def.id)}
                       >
-                        {stop.completed ? 'Revisit' : 'Write →'}
+                        {progress.activeTopicId === expandedTopic.def.id ? '✓ On Home' : 'Follow on Home'}
                       </button>
-                    )}
+                      <button type="button" className="book-inspector-close" onClick={() => setExpandedTopicId(null)} aria-label={`Close ${expandedTopic.def.title} lessons`}>Done</button>
+                    </div>
                   </div>
-                ))}
-              </div>
-            </section>
-          )}
+
+                  <div className="topic-stops-list">
+                    {expandedTopic.stops.map(stop => (
+                      <div key={stop.def.id} className={`topic-stop${stop.completed ? ' done' : ''}`}>
+                        <span className="topic-stop-num" aria-hidden="true">
+                          {stop.completed ? <SuccessCheck show size={12} /> : stop.index + 1}
+                        </span>
+                        <div className="topic-stop-copy">
+                          <div className="topic-stop-title-row">
+                            <strong>{stop.def.title}</strong>
+                            <span className="topic-stop-ref">{stop.reference}</span>
+                          </div>
+                          <p>{stop.def.reflection}</p>
+                        </div>
+                        {stop.startPosition && (
+                          <button
+                            type="button"
+                            className="topic-stop-write t-learn"
+                            onClick={() => onStartTopicStop(expandedTopic.def.id, stop.startPosition!)}
+                          >
+                            <span>{stop.completed ? 'Revisit' : 'Write'}</span>
+                            <LearnMoreChevron />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </div>
+          </div>
 
           <div className="topics-grid">
             {topics.map(topic => {
@@ -340,8 +350,8 @@ export function ProgressModal({
             <p className="plans-intro">
               Pick a pace that fits your life. Switching plans keeps every verse you’ve already written.
             </p>
-            <button type="button" className="plans-topics-nudge" onClick={() => setTab('topics')}>
-              Prefer a short topic study (Forgiveness, Peace, Courage…)? <span>Browse topics →</span>
+            <button type="button" className="plans-topics-nudge t-learn" onClick={() => setTab('topics')}>
+              Prefer a short topic study (Forgiveness, Peace, Courage…)? <span className="inline-learn-cta">Browse topics <LearnMoreChevron /></span>
             </button>
           </div>
           <div className="plans-list">
@@ -402,8 +412,9 @@ export function ProgressModal({
                   {selected && (
                     <div className="plan-card-footer">
                       <span className="plan-active-label">Active plan</span>
-                      <button type="button" className="plan-start-link" onClick={() => onJumpTo(nextInPlan)}>
-                        Write at {getRef(bible, nextInPlan)} →
+                      <button type="button" className="plan-start-link t-learn" onClick={() => onJumpTo(nextInPlan)}>
+                        <span>Write at {getRef(bible, nextInPlan)}</span>
+                        <LearnMoreChevron />
                       </button>
                     </div>
                   )}
@@ -442,53 +453,61 @@ export function ProgressModal({
             </div>
           )}
 
-          {selectedBook && selectedBookProgress && (
-            <div className="book-inspector">
-              <div className="book-inspector-head">
-                <div>
-                  <h3>{selectedBook.name}</h3>
-                  <p>{selectedBookProgress.writtenVerses.toLocaleString()} of {selectedBookProgress.totalVerses.toLocaleString()} verses · {selectedBookProgress.completedChapters} of {selectedBookProgress.totalChapters} chapters</p>
-                </div>
-                <button type="button" className="book-inspector-close" onClick={() => setSelectedBookIndex(null)} aria-label={`Close ${selectedBook.name} details`}>Done</button>
-              </div>
-              <div className="book-inspector-actions">
-                <button
-                  type="button"
-                  className="book-inspector-jump"
-                  onClick={() => onJumpTo(findNextUnwrittenPosition(bible, progress.written, [selectedBook.id]))}
-                >
-                  Write {getRef(bible, findNextUnwrittenPosition(bible, progress.written, [selectedBook.id]))} →
-                </button>
-                {selectedBookProgress.status !== 'complete' ? (
-                  <button type="button" className="book-inspector-toggle" onClick={() => onToggleBook(selectedBookProgress.bookIndex, true)}>
-                    Mark book written
-                  </button>
-                ) : (
-                  <button type="button" className="book-inspector-toggle" onClick={() => onToggleBook(selectedBookProgress.bookIndex, false)}>
-                    Clear book
-                  </button>
-                )}
-              </div>
-              <p className="book-inspector-hint">Tap any chapter to toggle it as already written in your notebook.</p>
-              <div className="book-inspector-chapters">
-                {selectedBook.chapters.map((chapter, ci) => {
-                  const done = isChapterComplete(progress.written, selectedBook.id, chapter)
-                  return (
+          <div className="book-inspector-reveal" data-open={selectedBook && selectedBookProgress ? 'true' : 'false'}>
+            <div>
+              {selectedBook && selectedBookProgress && (
+                <div className="book-inspector">
+                  <div className="book-inspector-head">
+                    <div>
+                      <h3>{selectedBook.name}</h3>
+                      <p>{selectedBookProgress.writtenVerses.toLocaleString()} of {selectedBookProgress.totalVerses.toLocaleString()} verses · {selectedBookProgress.completedChapters} of {selectedBookProgress.totalChapters} chapters</p>
+                    </div>
+                    <button type="button" className="book-inspector-close" onClick={() => setSelectedBookIndex(null)} aria-label={`Close ${selectedBook.name} details`}>Done</button>
+                  </div>
+                  <div className="book-inspector-actions">
                     <button
-                      key={chapter.number}
                       type="button"
-                      className={done ? 'chapter-done' : undefined}
-                      aria-pressed={done}
-                      aria-label={`${selectedBook.name} chapter ${chapter.number}${done ? ', written' : ', not written'}`}
-                      onClick={() => onToggleChapter(selectedBookProgress.bookIndex, ci)}
+                      className="book-inspector-jump t-learn"
+                      onClick={() => onJumpTo(findNextUnwrittenPosition(bible, progress.written, [selectedBook.id]))}
                     >
-                      {chapter.number}
+                      <span>Write {getRef(bible, findNextUnwrittenPosition(bible, progress.written, [selectedBook.id]))}</span>
+                      <LearnMoreChevron />
                     </button>
-                  )
-                })}
-              </div>
+                    {selectedBookProgress.status !== 'complete' ? (
+                      <button type="button" className="book-inspector-toggle" onClick={() => onToggleBook(selectedBookProgress.bookIndex, true)}>
+                        Mark book written
+                      </button>
+                    ) : (
+                      <button type="button" className="book-inspector-toggle" onClick={() => onToggleBook(selectedBookProgress.bookIndex, false)}>
+                        Clear book
+                      </button>
+                    )}
+                  </div>
+                  <p className="book-inspector-hint">Tap any chapter to toggle it as already written in your notebook.</p>
+                  <div className="book-inspector-chapters">
+                    {selectedBook.chapters.map((chapter, ci) => {
+                      const done = isChapterComplete(progress.written, selectedBook.id, chapter)
+                      return (
+                        <button
+                          key={chapter.number}
+                          type="button"
+                          className={`t-check${done ? ' chapter-done' : ''}`}
+                          aria-pressed={done}
+                          aria-label={`${selectedBook.name} chapter ${chapter.number}${done ? ', written' : ', not written'}`}
+                          onClick={() => onToggleChapter(selectedBookProgress.bookIndex, ci)}
+                        >
+                          <span>{chapter.number}</span>
+                          <svg className="t-check-mark" viewBox="0 0 10.1668 10.1668" aria-hidden="true">
+                            <path d="M1 5.52L3.92 9.17L9.17 1" />
+                          </svg>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
-          )}
+          </div>
 
           <div className="book-map-grid">
             {filteredBooks.map(bp => (

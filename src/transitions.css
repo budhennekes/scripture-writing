@@ -1,0 +1,904 @@
+/* transitions.dev — shared motion-token scale + tuned portable transitions
+   for Scripture, by hand. Scripture text itself remains completely still
+   during ordinary verse navigation and writing-mode toggles. */
+
+:root {
+  /* ── Shared motion tokens ───────────────────────────────────── */
+  --duration-stagger: 40ms;
+  --duration-micro: 80ms;
+  --duration-quick: 150ms;
+  --duration-fast: 250ms;
+  --duration-medium: 350ms;
+  --duration-slow: 400ms;
+  --duration-very-slow: 500ms;
+
+  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: ease-in-out;
+  --ease-out: ease-out;
+  --ease-linear: linear;
+  --ease-bounce: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --ease-bounce-strong: cubic-bezier(0.34, 3.85, 0.64, 1);
+
+  --distance-micro: 4px;
+  --distance-small: 6px;
+  --distance-base: 8px;
+  --distance-medium: 12px;
+  --distance-large: 30px;
+
+  --scale-large: 0.96;
+  --scale-medium: 0.97;
+  --scale-small: 0.98;
+  --scale-tiny: 0.99;
+
+  --blur-small: 2px;
+  --blur-medium: 3px;
+  --blur-large: 8px;
+
+  /* Card resize (01) */
+  --resize-dur: 300ms;
+  --resize-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Text states swap (04) */
+  --text-swap-dur: 150ms;
+  --text-swap-translate-y: 4px;
+  --text-swap-blur: 2px;
+  --text-swap-ease: ease-in-out;
+
+  /* Modal open / close (06) */
+  --modal-open-dur: 250ms;
+  --modal-close-dur: 150ms;
+  --modal-scale: 0.96;
+  --modal-scale-close: 0.96;
+  --modal-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Icon swap (09) */
+  --icon-swap-dur: 250ms;
+  --icon-swap-blur: 2px;
+  --icon-swap-start-scale: 0.25;
+  --icon-swap-ease: ease-in-out;
+
+  /* Success check (10) — calibrated subtly for compact rings */
+  --check-opacity-dur: 500ms;
+  --check-rotate-dur: 500ms;
+  --check-rotate-from: 36deg;
+  --check-bob-dur: 500ms;
+  --check-y-amount: 8px;
+  --check-blur-dur: 500ms;
+  --check-blur-from: 4px;
+  --check-path-dur: 500ms;
+  --check-path-delay: 80ms;
+  --check-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --check-ease-opacity: cubic-bezier(0.22, 1, 0.36, 1);
+  --check-ease-rotate: cubic-bezier(0.22, 1, 0.36, 1);
+  --check-ease-bob: cubic-bezier(0.34, 1.35, 0.64, 1);
+  --check-ease-path: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Input clear with dissolve (13) */
+  --clear-dur: 680ms;
+  --clear-out-dur: 340ms;
+  --clear-in-dur: 340ms;
+  --clear-out-fly: 10px;
+  --clear-in-fly: 10px;
+  --clear-out-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --clear-in-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --clear-blur: 2px;
+  --glow-delay: 40ms;
+  --glow-peak-at: 0.18;
+  --glow-opacity: 0.38;
+  --glow-spread: 1.4;
+
+  /* Tabs sliding (16) */
+  --tabs-dur: 250ms;
+  --tabs-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Texts reveal (18) */
+  --stagger-dur: 500ms;
+  --stagger-distance: 12px;
+  --stagger-stagger: 40ms;
+  --stagger-blur: 3px;
+  --stagger-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Accordion expand (21) */
+  --acc-expand: 250ms;
+  --acc-collapse: 250ms;
+  --acc-chevron: 250ms;
+  --acc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Learn more hover (24) */
+  --learn-shift: 2px;
+  --learn-spread: 8deg;
+  --learn-in: 350ms;
+  --learn-out: 350ms;
+  --learn-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Checkbox check (25) */
+  --check-box: 150ms;
+  --check-draw: 350ms;
+  --check-delay: 0ms;
+  --check-uncheck: 150ms;
+  --check-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Toggle (27) */
+  --toggle-dur: 350ms;
+  --toggle-travel: 14px;
+  --toggle-ov1: 1.5px;
+  --toggle-ov2: 0.5px;
+  --toggle-track: 150ms;
+  --toggle-ease: cubic-bezier(0.34, 1.35, 0.64, 1);
+
+  /* Number subtle change (36) */
+  --subtle-dur: 455ms;
+  --subtle-distance: 0.14em;
+  --subtle-blur: 0.042em;
+  --subtle-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root[data-theme='night'] {
+  --glow-opacity: 0.72;
+}
+
+/* ── 01. Card resize ──────────────────────────────────────────── */
+.t-resize {
+  transition:
+    width var(--resize-dur) var(--resize-ease),
+    height var(--resize-dur) var(--resize-ease);
+  will-change: width, height;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-resize { transition: none !important; }
+}
+
+/* ── 04. Text states swap ─────────────────────────────────────── */
+.t-text-swap {
+  display: inline-flex;
+  align-items: center;
+  transform: translateY(0);
+  filter: blur(0);
+  opacity: 1;
+  transition:
+    transform var(--text-swap-dur) var(--text-swap-ease),
+    filter var(--text-swap-dur) var(--text-swap-ease),
+    opacity var(--text-swap-dur) var(--text-swap-ease);
+  will-change: transform, filter, opacity;
+}
+
+.t-text-swap.is-exit {
+  transform: translateY(calc(var(--text-swap-translate-y) * -1));
+  filter: blur(var(--text-swap-blur));
+  opacity: 0;
+}
+
+.t-text-swap.is-enter-start {
+  transform: translateY(var(--text-swap-translate-y));
+  filter: blur(var(--text-swap-blur));
+  opacity: 0;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-text-swap { transition: none !important; }
+}
+
+/* ── 06. Modal open / close asymmetry ─────────────────────────── */
+.dialog-backdrop {
+  transition: opacity var(--modal-close-dur) var(--modal-ease);
+}
+
+.app-shell .settings-dialog {
+  transform-origin: center;
+  animation: t-modal-open var(--modal-open-dur) var(--modal-ease) both;
+}
+
+.app-shell .dialog-backdrop[data-closing] .settings-dialog {
+  animation: t-modal-close var(--modal-close-dur) var(--modal-ease) both;
+}
+
+@keyframes t-modal-open {
+  from {
+    opacity: 0;
+    transform: scale(var(--modal-scale)) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes t-modal-close {
+  from {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(var(--modal-scale-close)) translateY(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog-backdrop { transition: none !important; }
+  .app-shell .settings-dialog,
+  .app-shell .dialog-backdrop[data-closing] .settings-dialog {
+    animation: none !important;
+  }
+}
+
+/* ── 09. Icon swap (Bookmark ribbon outline ↔ filled) ─────────── */
+.t-icon-swap {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+}
+
+.t-icon-swap .t-icon {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    opacity var(--icon-swap-dur) var(--icon-swap-ease),
+    filter var(--icon-swap-dur) var(--icon-swap-ease),
+    transform var(--icon-swap-dur) var(--icon-swap-ease);
+}
+
+.t-icon-swap[data-state='a'] .t-icon[data-icon='a'],
+.t-icon-swap[data-state='b'] .t-icon[data-icon='b'] {
+  opacity: 1;
+  filter: blur(0);
+  transform: scale(1);
+}
+
+.t-icon-swap[data-state='a'] .t-icon[data-icon='b'],
+.t-icon-swap[data-state='b'] .t-icon[data-icon='a'] {
+  opacity: 0;
+  filter: blur(var(--icon-swap-blur));
+  transform: scale(var(--icon-swap-start-scale));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-icon-swap .t-icon { transition: none !important; }
+}
+
+/* ── 10. Success check (Daily ring & completed goals) ─────────── */
+.t-success-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: center;
+  opacity: 0;
+  will-change: transform, opacity, filter;
+}
+
+.t-success-check svg {
+  display: block;
+  overflow: visible;
+}
+
+.t-success-check svg path {
+  stroke-dasharray: var(--success-path-len, 18);
+  stroke-dashoffset: var(--success-path-len, 18);
+}
+
+.t-success-check[data-state='in'] {
+  animation:
+    t-check-fade var(--check-opacity-dur) var(--check-ease-opacity) forwards,
+    t-check-rotate var(--check-rotate-dur) var(--check-ease-rotate) forwards,
+    t-check-blur var(--check-blur-dur) var(--check-ease-out) forwards,
+    t-check-bob var(--check-bob-dur) var(--check-ease-bob) forwards;
+}
+
+.t-success-check[data-state='in'] svg path {
+  animation: t-check-draw var(--check-path-dur) var(--check-ease-path) var(--check-path-delay, 80ms) forwards;
+}
+
+@keyframes t-check-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes t-check-rotate {
+  from { transform: rotate(var(--check-rotate-from)); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes t-check-blur {
+  from { filter: blur(var(--check-blur-from)); }
+  to { filter: blur(0); }
+}
+
+@keyframes t-check-bob {
+  from { translate: 0 var(--check-y-amount); }
+  to { translate: 0 0; }
+}
+
+@keyframes t-check-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-success-check { animation: none !important; opacity: 1; }
+  .t-success-check svg path { animation: none !important; stroke-dashoffset: 0 !important; }
+}
+
+/* ── 13. Input clear with dissolve (Passage reference search) ─── */
+.t-clear {
+  position: relative;
+  overflow: hidden;
+}
+
+.t-clear-mirror,
+.t-clear-placeholder {
+  position: absolute;
+  inset: 0 38px 0 38px;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  font: inherit;
+  z-index: 2;
+  opacity: 0;
+}
+
+.t-clear-mirror {
+  color: var(--ink);
+}
+
+.t-clear-placeholder {
+  color: var(--muted);
+}
+
+.t-clear.is-clearing .t-clear-mirror,
+.t-clear.is-clearing .t-clear-placeholder {
+  opacity: 1;
+}
+
+.t-clear.is-clearing > input {
+  -webkit-text-fill-color: transparent;
+}
+
+.t-clear.is-clearing > input::placeholder {
+  color: transparent;
+}
+
+.t-clear-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 3;
+  mix-blend-mode: multiply;
+}
+
+:root[data-theme='night'] .t-clear-glow {
+  mix-blend-mode: screen;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-clear-glow { opacity: 0 !important; }
+  .t-clear-mirror,
+  .t-clear-placeholder { display: none; }
+}
+
+/* ── 16. Tabs sliding (Manuscript modal tabs) ─────────────────── */
+.progress-tabs.t-tabs {
+  position: relative;
+  isolation: isolate;
+}
+
+.progress-tabs.t-tabs .t-tab {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  transition: color var(--tabs-dur) var(--tabs-ease);
+}
+
+.progress-tabs.t-tabs .t-tab.selected,
+.progress-tabs.t-tabs .t-tab[aria-selected='true'] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--ink);
+  font-weight: 640;
+}
+
+.progress-tabs.t-tabs .t-tabs-pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  width: 0;
+  border-radius: 8px;
+  background: var(--page);
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 3px rgb(24 22 16 / 7%);
+  transform: translateX(0);
+  transition:
+    transform var(--tabs-dur) var(--tabs-ease),
+    width var(--tabs-dur) var(--tabs-ease);
+  will-change: transform, width;
+  z-index: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-tabs.t-tabs .t-tabs-pill,
+  .progress-tabs.t-tabs .t-tab {
+    transition: none !important;
+  }
+}
+
+/* ── 18. Texts reveal (Home Sanctuary calm arrival) ───────────── */
+.t-stagger-line {
+  opacity: 0;
+  transform: translateY(var(--stagger-distance));
+  filter: blur(var(--stagger-blur));
+  transition:
+    opacity var(--stagger-dur) var(--stagger-ease),
+    transform var(--stagger-dur) var(--stagger-ease),
+    filter var(--stagger-dur) var(--stagger-ease);
+  will-change: transform, opacity, filter;
+}
+
+.t-stagger-line--1 { transition-delay: 0ms; }
+.t-stagger-line--2 { transition-delay: var(--stagger-stagger); }
+.t-stagger-line--3 { transition-delay: calc(var(--stagger-stagger) * 2); }
+.t-stagger-line--4 { transition-delay: calc(var(--stagger-stagger) * 3); }
+.t-stagger-line--5 { transition-delay: calc(var(--stagger-stagger) * 4); }
+.t-stagger-line--6 { transition-delay: calc(var(--stagger-stagger) * 5); }
+
+.t-stagger.is-shown .t-stagger-line {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0);
+}
+
+.t-stagger.is-hiding .t-stagger-line {
+  opacity: 0;
+  transform: translateY(0);
+  filter: blur(0);
+  transition:
+    opacity 200ms ease,
+    transform 0s linear,
+    filter 0s linear;
+  transition-delay: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-stagger-line {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    transition: none !important;
+  }
+}
+
+/* ── 21. Accordion expand (Settings disclosures & topic detail) ── */
+.t-acc {
+  border-top: 1px solid var(--line);
+}
+
+.t-acc-head {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--ui-font);
+  font-size: 15.5px;
+  font-weight: 560;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--duration-quick) var(--ease-smooth-out);
+}
+
+.t-acc-head:hover {
+  color: var(--accent);
+}
+
+.t-acc-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  transform: scaleY(1);
+  transform-origin: center;
+  transition:
+    transform var(--acc-chevron) var(--acc-ease),
+    color var(--acc-chevron) var(--acc-ease);
+}
+
+.t-acc-chevron svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.t-acc-chevron path {
+  vector-effect: non-scaling-stroke;
+}
+
+.t-acc[data-open='true'] .t-acc-chevron {
+  transform: scaleY(-1);
+  color: var(--accent);
+}
+
+.t-acc-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--acc-collapse) var(--acc-ease);
+}
+
+.t-acc[data-open='true'] .t-acc-panel {
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--acc-expand) var(--acc-ease);
+}
+
+.t-acc-panel-inner {
+  overflow: hidden;
+  opacity: 0;
+  filter: blur(2px);
+  transition:
+    opacity var(--acc-collapse) var(--acc-ease),
+    filter var(--acc-collapse) var(--acc-ease);
+}
+
+.t-acc[data-open='true'] .t-acc-panel-inner {
+  opacity: 1;
+  filter: blur(0);
+  transition:
+    opacity var(--acc-expand) var(--acc-ease),
+    filter var(--acc-expand) var(--acc-ease);
+}
+
+.t-acc-panel-content {
+  padding: 2px 0 14px;
+}
+
+.t-acc.dialog-note {
+  margin-bottom: 18px;
+}
+
+.t-acc.dialog-note .t-acc-panel-content p,
+.t-acc.personal-import .t-acc-panel-content p {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+.t-acc.personal-import .t-acc-panel-content a {
+  display: inline-block;
+  margin-bottom: 10px;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 560;
+  text-underline-offset: 3px;
+}
+
+.t-acc.personal-import .t-acc-panel-content label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 560;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.t-acc.personal-import .t-acc-panel-content label:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.t-acc.personal-import .t-acc-panel-content input[type='file'] {
+  font-size: 13px;
+  max-width: 100%;
+}
+
+/* Crisp blurred entrance for Topic detail & Book inspector (immediately clickable, zero 0fr clip) */
+.topic-detail-reveal[data-open='true'] > div,
+.book-inspector-reveal[data-open='true'] > div {
+  animation: t-panel-settle var(--acc-expand) var(--acc-ease) both;
+}
+
+@keyframes t-panel-settle {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+    filter: blur(var(--blur-small));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-acc-panel,
+  .t-acc-panel-inner,
+  .t-acc-chevron {
+    transition: none !important;
+  }
+
+  .topic-detail-reveal[data-open='true'] > div,
+  .book-inspector-reveal[data-open='true'] > div {
+    animation: none !important;
+  }
+}
+
+/* ── 24. Learn more hover (Continue CTA, Plans & topics, Write) ── */
+.t-learn-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateX(0);
+  transition: transform var(--learn-out) var(--learn-ease);
+}
+
+.t-learn-chevron svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+
+.t-learn-arm {
+  transform-box: view-box;
+  transform-origin: 10px 8px;
+  vector-effect: non-scaling-stroke;
+  transition: transform var(--learn-out) var(--learn-ease);
+}
+
+.t-learn:hover .t-learn-chevron {
+  transform: translateX(var(--learn-shift));
+  transition-duration: var(--learn-in);
+}
+
+.t-learn:hover .t-learn-arm {
+  transition-duration: var(--learn-in);
+}
+
+.t-learn:hover .t-learn-arm-top {
+  transform: rotate(var(--learn-spread));
+}
+
+.t-learn:hover .t-learn-arm-bot {
+  transform: rotate(calc(var(--learn-spread) * -1));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-learn-chevron,
+  .t-learn-arm {
+    transition: none !important;
+  }
+}
+
+/* ── 25. Checkbox check (Book map chapter toggle stroke-draw) ──── */
+.book-inspector-chapters button.t-check {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  transition:
+    background-color var(--check-box) var(--check-ease),
+    border-color var(--check-box) var(--check-ease),
+    color var(--check-box) var(--check-ease);
+}
+
+.book-inspector-chapters button.t-check .t-check-mark {
+  width: 9px;
+  height: 9px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+  opacity: 0;
+  transition: opacity var(--check-uncheck) var(--check-ease);
+}
+
+.book-inspector-chapters button.t-check .t-check-mark path {
+  stroke-dasharray: var(--check-len, 15);
+  stroke-dashoffset: var(--check-len, 15);
+  transition: stroke-dashoffset var(--check-uncheck) var(--check-ease);
+}
+
+.book-inspector-chapters button.t-check[aria-pressed='true'] .t-check-mark {
+  opacity: 1;
+}
+
+.book-inspector-chapters button.t-check[aria-pressed='true'] .t-check-mark path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--check-draw) var(--check-ease) var(--check-delay);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book-inspector-chapters button.t-check,
+  .book-inspector-chapters button.t-check .t-check-mark,
+  .book-inspector-chapters button.t-check .t-check-mark path {
+    transition: none !important;
+  }
+}
+
+/* ── 27. Toggle (Line guide tactile thumb overshoot) ──────────── */
+.line-guide-button.t-toggle .line-guide-track {
+  transition: background-color var(--toggle-track) var(--ease-smooth-out);
+}
+
+.line-guide-button.t-toggle .line-guide-track::after {
+  content: none;
+  display: none;
+}
+
+.line-guide-button.t-toggle .t-toggle-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--page);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 22%);
+  translate: 0 0;
+  will-change: translate;
+}
+
+.line-guide-button.t-toggle[data-on='true'] .t-toggle-thumb {
+  translate: var(--toggle-travel) 0;
+}
+
+.line-guide-button.t-toggle.is-init[data-on='true'] .t-toggle-thumb {
+  animation: t-toggle-on var(--toggle-dur) var(--toggle-ease) both;
+}
+
+.line-guide-button.t-toggle.is-init[data-on='false'] .t-toggle-thumb {
+  animation: t-toggle-off var(--toggle-dur) var(--toggle-ease) both;
+}
+
+@keyframes t-toggle-on {
+  0% { translate: 0 0; }
+  55% { translate: calc(var(--toggle-travel) + var(--toggle-ov1)) 0; }
+  80% { translate: calc(var(--toggle-travel) - var(--toggle-ov2)) 0; }
+  100% { translate: var(--toggle-travel) 0; }
+}
+
+@keyframes t-toggle-off {
+  0% { translate: var(--toggle-travel) 0; }
+  55% { translate: calc(0px - var(--toggle-ov1)) 0; }
+  80% { translate: var(--toggle-ov2) 0; }
+  100% { translate: 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line-guide-button.t-toggle .t-toggle-thumb { animation: none !important; }
+  .line-guide-button.t-toggle .line-guide-track { transition: none !important; }
+}
+
+/* ── 36. Number subtle change (Quiet live verse counter) ──────── */
+.t-subtle-number {
+  display: inline-flex;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+}
+
+.t-subtle-slot {
+  position: relative;
+  display: inline-block;
+}
+
+.t-subtle-new {
+  display: inline-block;
+}
+
+.t-subtle-old {
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  pointer-events: none;
+}
+
+.t-subtle-old::before {
+  content: attr(data-old);
+}
+
+.t-subtle-number.is-animating .t-subtle-new {
+  animation: t-subtle-in var(--subtle-dur) var(--subtle-ease) both;
+}
+
+.t-subtle-number.is-animating .t-subtle-old {
+  animation: t-subtle-out var(--subtle-dur) var(--subtle-ease) both;
+}
+
+@keyframes t-subtle-in {
+  from {
+    transform: translateY(calc(var(--subtle-distance) * var(--subtle-dir, 1)));
+    opacity: 0;
+    filter: blur(var(--subtle-blur));
+  }
+}
+
+@keyframes t-subtle-out {
+  to {
+    transform: translateY(calc(var(--subtle-distance) * var(--subtle-dir, 1) * -1));
+    opacity: 0;
+    filter: blur(var(--subtle-blur));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-subtle-number .t-subtle-new { animation: none !important; }
+  .t-subtle-number .t-subtle-old { display: none; }
+}
+
+/* ── transitions-polish token alignment on existing segmented UI ─ */
+.hand-choice::before,
+.verse-choice::before,
+.testament-tabs::after {
+  transition: transform var(--duration-fast) var(--ease-smooth-out);
+}
+
+.desk-page,
+.desk-control {
+  transition: transform var(--duration-fast) var(--ease-smooth-out);
+}
+
+/* Entering Writing dismisses the Home scene briskly (open/close asymmetry) */
+.chapel-scene {
+  transition: opacity var(--duration-fast) var(--ease-smooth-out);
+}
+
+.chapel-scene.scene-hidden {
+  transition: opacity var(--duration-quick) var(--ease-smooth-out), visibility 0s var(--duration-quick);
+}
+
+.topic-stop-write,
+.plan-start-link,
+.book-inspector-jump,
+.inline-learn-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.home-continue-button .t-learn-chevron {
+  color: #8a5a24;
+}
+
+.home-sanctuary.on-plain .home-continue-button .t-learn-chevron {
+  color: var(--page);
+}
+
+.hp-ring-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.topic-stop-num .t-success-check {
+  color: var(--page);
+}
+

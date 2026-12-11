@@ -14,10 +14,19 @@ import './simplify.css'
 import './navigation.css'
 import './reader-scene.css'
 import './final-polish.css'
+import './transitions.css'
 import { BookChapters } from './interactions'
 import { usePanelMotion } from './panel-motion'
 import { importInfo, readImport, storeImport } from './local-bible'
 import { ProgressModal, type ProgressTab } from './ProgressModal'
+import {
+  LearnMoreChevron,
+  SmoothAccordion,
+  SubtleNumber,
+  SuccessCheck,
+  TextStateSwap,
+  useInputClearDissolve,
+} from './Transitions'
 import {
   type PlanId,
   type ProgressState,
@@ -319,6 +328,9 @@ function App() {
   const [backdrop, setBackdrop] = useState<Backdrop>(saved.backdrop ?? 'daily')
   const [view, setView] = useState<ViewMode>(initialViewMode)
   const homePrimaryRef = useRef<HTMLButtonElement>(null)
+  const homeCenterRef = useRef<HTMLDivElement>(null)
+  const searchWrapRef = useRef<HTMLDivElement>(null)
+  const [lineGuideTouched, setLineGuideTouched] = useState(false)
   const [progress, setProgress] = useState<ProgressState>(() => loadProgressState())
   const [progressInitialTab, setProgressInitialTab] = useState<ProgressTab>('journey')
   const [goalJustMet, setGoalJustMet] = useState(false)
@@ -337,6 +349,7 @@ function App() {
   const activeVerseRef = useRef<HTMLElement>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const wakeLockRef = useRef<WakeLockSentinel | null>(null)
+  const dissolveClear = useInputClearDissolve(searchWrapRef, searchInputRef)
 
   useEffect(() => {
     let cancelled = false
@@ -405,6 +418,16 @@ function App() {
     activeVerseRef.current?.scrollIntoView({ behavior: 'instant', block: 'nearest' })
   }, [position])
 
+  useEffect(() => {
+    if (view !== 'home' || !bible) return
+    const el = homeCenterRef.current
+    if (!el) return
+    el.classList.remove('is-hiding', 'is-shown')
+    void el.offsetHeight
+    const frame = requestAnimationFrame(() => el.classList.add('is-shown'))
+    return () => cancelAnimationFrame(frame)
+  }, [view, bible])
+
   const restoreReaderFocus = useCallback(() => {
     if (view === 'writing') activeVerseRef.current?.focus({ preventScroll: true })
   }, [view])
@@ -431,6 +454,7 @@ function App() {
   useEffect(() => {
     if (panel) {
       const timer = window.setTimeout(() => {
+        if (document.activeElement?.closest('[role="dialog"]')) return
         if (panel === 'navigate') {
           if (window.matchMedia('(pointer: coarse) and (max-width: 1000px)').matches) document.querySelector<HTMLButtonElement>('[aria-label="Close passage navigator"]')?.focus()
           else searchInputRef.current?.focus()
@@ -824,17 +848,17 @@ function App() {
             <button type="button" className="icon-button home-settings-button" onClick={() => setPanel('settings')} aria-label="Open settings"><SettingsIcon /></button>
           </header>
 
-          <div className="home-center">
-            <p className="home-kicker">Your place · {translationShort}</p>
-            <h1 className="home-reference">{getReference(bible, homePosition)}</h1>
-            <p className="home-preview">“{homeVerse.text.replace(/^[“"]+|[”"]+$/g, '')}”</p>
-            <div className="home-primary-row">
-              <button ref={homePrimaryRef} type="button" className="home-continue-button" onClick={openWriting}>
+          <div ref={homeCenterRef} className="home-center t-stagger">
+            <p className="home-kicker t-stagger-line t-stagger-line--1">Your place · {translationShort}</p>
+            <h1 className="home-reference t-stagger-line t-stagger-line--2">{getReference(bible, homePosition)}</h1>
+            <p className="home-preview t-stagger-line t-stagger-line--3">“{homeVerse.text.replace(/^[“"]+|[”"]+$/g, '')}”</p>
+            <div className="home-primary-row t-stagger-line t-stagger-line--4">
+              <button ref={homePrimaryRef} type="button" className="home-continue-button t-learn" onClick={openWriting}>
                 <span>{getReference(bible, homePosition) === 'Genesis 1:1' ? 'Start writing' : 'Continue writing'}</span>
-                <span className="home-continue-arrow" aria-hidden="true">→</span>
+                <LearnMoreChevron className="home-continue-arrow" />
               </button>
             </div>
-            <div className="home-secondary-actions">
+            <div className="home-secondary-actions t-stagger-line t-stagger-line--5">
               <button type="button" className="home-action-link" onClick={openNavigator}>Choose a passage</button>
               <button type="button" className="home-action-link" onClick={randomVerse}>Random verse</button>
               {savedPlaces.length > 0 && (
@@ -870,7 +894,7 @@ function App() {
               return (
                 <button
                   type="button"
-                  className="home-progress-card"
+                  className="home-progress-card t-stagger-line t-stagger-line--6"
                   onClick={() => openProgress()}
                   aria-label="Open writing progress, plans, and topic mini-lessons"
                 >
@@ -889,7 +913,7 @@ function App() {
                           />
                         </svg>
                         {progressSummary.todayGoalMet && progressSummary.dailyGoal > 0 && (
-                          <span className="hp-ring-check">✓</span>
+                          <span className="hp-ring-check"><SuccessCheck show size={13} /></span>
                         )}
                       </span>
                       <span className="home-progress-copy">
@@ -951,7 +975,10 @@ function App() {
 
       <section className="reader-panel" inert={Boolean(panel)}>
         <button ref={bookmarkButtonRef} type="button" className={`icon-button bookmark-button page-ribbon ${currentBookmark && !saveError ? 'selected' : ''}`} onClick={toggleBookmark} aria-label={currentBookmark ? 'Remove bookmark' : 'Save this verse'}>
-          <BookmarkIcon filled={Boolean(currentBookmark && !saveError)} />
+          <span className="t-icon-swap" data-state={currentBookmark && !saveError ? 'b' : 'a'}>
+            <span className="t-icon" data-icon="a"><BookmarkIcon filled={false} /></span>
+            <span className="t-icon" data-icon="b"><BookmarkIcon filled={true} /></span>
+          </span>
           {bookmarkMessage && currentBookmark && !saveError && <span className="bookmark-confirmation" aria-hidden="true">Saved</span>}
         </button>
         <div className="writing-tools">
@@ -1021,42 +1048,52 @@ function App() {
             <p>{book.name} {chapter.number} · Verse {currentVerse.number} of {lastVerseNumber}</p>
           </div>
           {progressSummary && (
-            lessonCompletePrompt ? (
-              <button
-                type="button"
-                className="writing-today-pill goal-met just-met"
-                onClick={() => {
+            <button
+              type="button"
+              className={`writing-today-pill${lessonCompletePrompt || (progressSummary.todayGoalMet && progressSummary.dailyGoal > 0) ? ' goal-met' : ''}${lessonCompletePrompt || goalJustMet ? ' just-met' : ''}`}
+              onClick={() => {
+                if (lessonCompletePrompt) {
                   const next = lessonCompletePrompt.nextStop
                   setLessonCompletePrompt(null)
                   if (next?.startPosition) goTo(next.startPosition)
                   else openProgress('topics')
-                }}
-                aria-label={lessonCompletePrompt.nextStop ? `Continue to next lesson: ${lessonCompletePrompt.nextStop.reference}` : `View completed ${lessonCompletePrompt.topicTitle} lessons`}
-              >
-                <span className="today-dot" aria-hidden="true" />
-                <span>
-                  {lessonCompletePrompt.nextStop
-                    ? `✓ Lesson ${lessonCompletePrompt.stopNumber} done · Next: ${lessonCompletePrompt.nextStop.reference} →`
-                    : `✓ ${lessonCompletePrompt.topicTitle} complete · View topics →`}
-                </span>
-              </button>
-            ) : (
-            <button
-              type="button"
-              className={`writing-today-pill${progressSummary.todayGoalMet && progressSummary.dailyGoal > 0 ? ' goal-met' : ''}${goalJustMet ? ' just-met' : ''}`}
-              onClick={() => openProgress(activeTopic ? 'topics' : 'journey')}
-              aria-label="View writing progress and plans"
+                } else {
+                  openProgress(activeTopic ? 'topics' : 'journey')
+                }
+              }}
+              aria-label={
+                lessonCompletePrompt
+                  ? lessonCompletePrompt.nextStop
+                    ? `Continue to next lesson: ${lessonCompletePrompt.nextStop.reference}`
+                    : `View completed ${lessonCompletePrompt.topicTitle} lessons`
+                  : 'View writing progress and plans'
+              }
             >
               <span className="today-dot" aria-hidden="true" />
-              <span>
-                {goalJustMet
-                  ? `Today’s portion complete · ${progressSummary.todayCount}`
-                  : progressSummary.dailyGoal > 0
-                    ? `${progressSummary.todayCount} / ${progressSummary.dailyGoal} today`
-                    : `${progressSummary.todayCount} today`}
-              </span>
+              <TextStateSwap
+                stateKey={
+                  lessonCompletePrompt
+                    ? `lesson-${lessonCompletePrompt.stopNumber}`
+                    : goalJustMet
+                      ? 'goal-just-met'
+                      : 'count'
+                }
+              >
+                {lessonCompletePrompt ? (
+                  <span>
+                    {lessonCompletePrompt.nextStop
+                      ? `✓ Lesson ${lessonCompletePrompt.stopNumber} done · Next: ${lessonCompletePrompt.nextStop.reference} →`
+                      : `✓ ${lessonCompletePrompt.topicTitle} complete · View topics →`}
+                  </span>
+                ) : goalJustMet ? (
+                  <span>Today’s portion complete · <SubtleNumber value={progressSummary.todayCount} /></span>
+                ) : progressSummary.dailyGoal > 0 ? (
+                  <span><SubtleNumber value={progressSummary.todayCount} />{' / '}{progressSummary.dailyGoal} today</span>
+                ) : (
+                  <span><SubtleNumber value={progressSummary.todayCount} /> today</span>
+                )}
+              </TextStateSwap>
             </button>
-            )
           )}
           <p className="keyboard-hint">Space or arrow key to continue</p>
           <p className="saved-status" role={saveError ? 'alert' : undefined}><span aria-hidden="true" />{saveError ? 'Not saved — device storage unavailable' : 'Place saved on this device'}</p>
@@ -1098,12 +1135,15 @@ function App() {
                   <option value="ASV1901">American Standard Version (1901)</option>
                 </select>
               </label>
-              <div className="reference-search">
+              <div ref={searchWrapRef} className={`reference-search t-clear${referenceQuery ? ' has-value' : ''}`}>
                 <SearchIcon />
                 <input ref={searchInputRef} name="reference" value={referenceQuery} onChange={(event) => setReferenceQuery(event.target.value)} onKeyDown={(event) => {
                   if (event.key === 'Enter' && parsedReference) goTo(parsedReference)
                 }} placeholder="Type a reference, such as John 3:16" aria-label="Bible reference" autoComplete="off" />
-                {referenceQuery && <button type="button" onClick={() => setReferenceQuery('')} aria-label="Clear reference">×</button>}
+                <div className="t-clear-mirror" aria-hidden="true" />
+                <div className="t-clear-placeholder" aria-hidden="true">Type a reference, such as John 3:16</div>
+                <div className="t-clear-glow" aria-hidden="true" />
+                {referenceQuery && <button type="button" className="t-clear-btn" onClick={() => dissolveClear(referenceQuery, () => setReferenceQuery(''))} aria-label="Clear reference">×</button>}
               </div>
 
               </div>
@@ -1123,8 +1163,8 @@ function App() {
               <section className="starting-points" aria-labelledby="starting-title">
                 <h2 id="starting-title">Not sure where to begin?</h2>
                 <div>{[{ ref: translation === 'DRA' ? 'Psalms 22:1' : 'Psalms 23:1', label: translation === 'DRA' ? 'Psalm 22' : 'Psalm 23', note: 'Trust and care' }, { ref: 'John 1:1', label: 'John 1', note: 'An introduction to Jesus' }, { ref: 'Matthew 5:1', label: 'Matthew 5', note: 'The Sermon on the Mount' }].filter(item => resolveReference(item.ref, bible)).map(item => <button type="button" key={item.ref} onClick={() => { const target = resolveReference(item.ref, bible); if (target) goTo(target) }}><strong>{item.label}</strong><span>{item.note}</span></button>)}</div>
-                <button type="button" className="navigator-topics-link" onClick={() => openProgress('topics')}>
-                  Or write by topic · Forgiveness, Peace, Courage, Gratitude… <span>Explore →</span>
+                <button type="button" className="navigator-topics-link t-learn" onClick={() => openProgress('topics')}>
+                  Or write by topic · Forgiveness, Peace, Courage, Gratitude… <span className="inline-learn-cta">Explore <LearnMoreChevron /></span>
                 </button>
               </section>
               <div className="discovery-alternative">
@@ -1284,12 +1324,24 @@ function App() {
                 </div>
               </div>
 
-              <div className="settings-group"><div className="setting-copy"><h2>Line guide</h2><p>Mark the line you are copying.</p></div><button className="line-guide-button" type="button" aria-label="Line guide" aria-pressed={lineGuide} onClick={() => { setLineGuide(!lineGuide); setGuideTop(null) }}><span className="line-guide-track" aria-hidden="true" /><span>{lineGuide ? 'On' : 'Off'}</span></button></div>
+              <div className="settings-group">
+                <div className="setting-copy"><h2>Line guide</h2><p>Mark the line you are copying.</p></div>
+                <button
+                  className={`line-guide-button t-toggle${lineGuideTouched ? ' is-init' : ''}`}
+                  type="button"
+                  aria-label="Line guide"
+                  aria-pressed={lineGuide}
+                  data-on={lineGuide ? 'true' : 'false'}
+                  onClick={() => { setLineGuideTouched(true); setLineGuide(!lineGuide); setGuideTop(null) }}
+                >
+                  <span className="line-guide-track" aria-hidden="true"><span className="t-toggle-thumb" /></span>
+                  <span>{lineGuide ? 'On' : 'Off'}</span>
+                </button>
+              </div>
               <div className="settings-group"><div className="setting-copy"><h2>Verses in view</h2><p>Next advances past the displayed verses.</p></div><div className="segmented-control verse-choice" data-selection={versesPerView - 1} role="group" aria-label="Verses in view"><button type="button" className={versesPerView === 1 ? 'selected' : ''} aria-pressed={versesPerView === 1} onClick={() => setVersesPerView(1)}>One</button><button type="button" className={versesPerView === 2 ? 'selected' : ''} aria-pressed={versesPerView === 2} onClick={() => setVersesPerView(2)}>Two</button></div></div>
-              <details className="dialog-note">
-                <summary>Keyboard shortcuts</summary>
+              <SmoothAccordion title="Keyboard shortcuts" className="dialog-note">
                 <p>A / D, Space, or arrows move through verses. Press G to choose a passage, B to bookmark, P on home for progress &amp; plans, or Esc to return home.</p>
-              </details>
+              </SmoothAccordion>
               <button type="button" className="primary-button" onClick={() => setPanel(null)}>{isHome ? 'Done' : 'Return to writing'}</button>
               <button type="button" className="restore-hint" onClick={() => setPanel('welcome')}>Show introduction</button>
               <details className="personal-import"><summary>Import your own Bible text</summary>
