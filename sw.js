@@ -1,5 +1,5 @@
 const PREFIX = 'scripture-scribe-'
-const CACHE_NAME = PREFIX + 'v28-sanctuary-scenes'
+const CACHE_NAME = PREFIX + 'v29-transitions-polish'
 const root = self.registration.scope
 const APP_SHELL = ['./', 'site.webmanifest', 'favicon.ico', 'favicon.svg', 'favicon-96x96.png', 'apple-touch-icon.png', 'web-app-manifest-192x192.png', 'web-app-manifest-512x512.png', 'images/sunlit-architecture.webp', 'images/first-light.webp', 'images/sunlit-cloister.webp', 'images/morning-shadow.webp', 'images/dawn-desert.webp', 'data/bible.json', 'data/asv1901.json', 'data/bsb.json', 'data/dra.json', 'data/import-example.json'].map(path => new URL(path, root).href)
 self.addEventListener('install', event => {
