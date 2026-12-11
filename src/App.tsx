@@ -49,7 +49,7 @@ type Position = { book: number; chapter: number; verse: number }
 type SavedPlace = { id: string; position: Position; savedAt: number }
 type Handedness = 'right' | 'left'
 type Theme = 'paper' | 'gray' | 'sage' | 'night'
-type Backdrop = 'daily' | 'architecture' | 'horizon' | 'desert' | 'none'
+type Backdrop = 'daily' | 'architecture' | 'first-light' | 'cloister' | 'shadow' | 'desert' | 'none'
 type ViewMode = 'home' | 'writing'
 const BACKGROUNDS: { value: Theme; label: string }[] = [
   { value: 'paper', label: 'White' }, { value: 'gray', label: 'Soft gray' },
@@ -57,13 +57,17 @@ const BACKGROUNDS: { value: Theme; label: string }[] = [
 ]
 const SCENES: { id: Exclude<Backdrop, 'daily' | 'none'>; label: string; title: string; file: string }[] = [
   { id: 'architecture', label: 'Architecture', title: 'Sunlit Architecture', file: 'sunlit-architecture.webp' },
-  { id: 'horizon', label: 'Horizon', title: 'Sea Horizon', file: 'sea-horizon.webp' },
+  { id: 'first-light', label: 'First Light', title: 'First Light', file: 'first-light.webp' },
+  { id: 'cloister', label: 'Cloister', title: 'Sunlit Cloister', file: 'sunlit-cloister.webp' },
+  { id: 'shadow', label: 'Olive Shadow', title: 'Morning Shadow', file: 'morning-shadow.webp' },
   { id: 'desert', label: 'Desert', title: 'Dawn Desert', file: 'dawn-desert.webp' },
 ]
 const BACKDROP_OPTIONS: { value: Backdrop; label: string }[] = [
   { value: 'daily', label: 'Daily' },
+  { value: 'first-light', label: 'First Light' },
+  { value: 'cloister', label: 'Cloister' },
+  { value: 'shadow', label: 'Olive Shadow' },
   { value: 'architecture', label: 'Architecture' },
-  { value: 'horizon', label: 'Horizon' },
   { value: 'desert', label: 'Desert' },
   { value: 'none', label: 'None' },
 ]
@@ -225,7 +229,8 @@ function sanitizeSavedState(value: unknown): SavedState {
   if (raw.handedness === 'right' || raw.handedness === 'left') saved.handedness = raw.handedness
   if (typeof raw.fontSize === 'number' && Number.isFinite(raw.fontSize)) saved.fontSize = Math.max(26, Math.min(52, raw.fontSize))
   if (typeof raw.theme === 'string' && BACKGROUNDS.some(option => option.value === raw.theme)) saved.theme = raw.theme as Theme
-  if (typeof raw.backdrop === 'string' && BACKDROP_OPTIONS.some(option => option.value === raw.backdrop)) saved.backdrop = raw.backdrop as Backdrop
+  if (raw.backdrop === 'horizon') saved.backdrop = 'first-light'
+  else if (typeof raw.backdrop === 'string' && BACKDROP_OPTIONS.some(option => option.value === raw.backdrop)) saved.backdrop = raw.backdrop as Backdrop
   if (raw.versesPerView === 1 || raw.versesPerView === 2) saved.versesPerView = raw.versesPerView
   if (typeof raw.lineGuide === 'boolean') saved.lineGuide = raw.lineGuide
   if (Array.isArray(raw.savedPlaces)) {
